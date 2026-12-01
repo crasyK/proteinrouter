@@ -8,9 +8,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from proteinrouter.flow.campaign import add_alias
 from proteinrouter.flow.catalog import Catalog, Param, Result, Tool
 from proteinrouter.flow.engine import Executor, RunStore
 from proteinrouter.flow.mcp import McpApp
+from proteinrouter.flow.provenance import candidate_id
 
 TOOL_NAMES = [
     "substrate_search",
@@ -21,6 +23,9 @@ TOOL_NAMES = [
     "fork_run",
     "publish_decision",
     "register_external_run",
+    "run_history",
+    "list_campaign",
+    "resolve_alias",
 ]
 
 
@@ -214,6 +219,65 @@ class McpTest(unittest.TestCase):
         self.assertEqual(body["status"], "succeeded")
         self.assertEqual(body["url"], f"/runs/{body['id']}")
         self.assertEqual(self.store.state(body["id"])["submitted_by"], "ada")
+
+    def test_run_history_returns_the_parent_and_the_child(self):
+        parent = self._finished("kept")
+        child_error, child = self._call("fork_run", {"parent_run_id": parent, "fork_intent": "same_note"})
+        self.assertFalse(child_error, child)
+        queued = list(self.enqueued)
+        is_error, body = self._call("run_history", {"run_id": child["id"]})
+        self.assertFalse(is_error, body)
+        self.assertEqual([row["id"] for row in body["history"]], [child["id"], parent])
+        self.assertEqual(body["history"][0]["parent_run_id"], parent)
+        self.assertNotIn("parent_run_id", body["history"][1])
+        parent_error, parent_body = self._call("run_history", {"run_id": parent})
+        self.assertFalse(parent_error, parent_body)
+        self.assertEqual([row["id"] for row in parent_body["history"]], [parent])
+        self.assertEqual(self.enqueued, queued)
+
+        missing_error, missing = self._call("run_history", {"run_id": "r-0123456789ab"})
+        self.assertTrue(missing_error)
+        self.assertIn("unknown run", missing["errors"])
+        self.assertEqual(self.enqueued, queued)
+
+    def test_list_campaign_reads_one_calibration_and_one_panel(self):
+        root = Path(self.tmp.name)
+        campaign = root / "campaigns" / "pilot"
+        (campaign / "calibration_sets").mkdir(parents=True)
+        (campaign / "panels").mkdir()
+        (campaign / "calibration_sets" / "controls.json").write_text("{}\n", encoding="utf-8")
+        (campaign / "panels" / "v1.json").write_text("{}\n", encoding="utf-8")
+        is_error, body = self._call("list_campaign", {"slug": "pilot"})
+        self.assertFalse(is_error, body)
+        self.assertEqual(
+            body,
+            {"campaign": "pilot", "calibration_sets": ["controls"], "rules": [], "panels": ["v1"]},
+        )
+        self.assertEqual(self.enqueued, [])
+
+        missing_error, missing = self._call("list_campaign", {"slug": "absent"})
+        self.assertTrue(missing_error)
+        self.assertIn("unknown campaign", missing["errors"])
+        self.assertEqual(self.enqueued, [])
+
+    def test_resolve_alias_returns_the_candidate_id(self):
+        cid = candidate_id("ACDE")
+        add_alias(
+            Path(self.tmp.name),
+            self.store.index,
+            {"sequence": "ACDE", "namespace": "screen", "label": "cand_1"},
+            "ada",
+        )
+        is_error, body = self._call("resolve_alias", {"namespace": "screen", "label": "cand_1"})
+        self.assertFalse(is_error, body)
+        self.assertEqual(body["candidate_id"], cid)
+        self.assertIn(("screen", "cand_1"), {(item["namespace"], item["label"]) for item in body["aliases"]})
+        self.assertEqual(self.enqueued, [])
+
+        missing_error, missing = self._call("resolve_alias", {"namespace": "screen", "label": "other"})
+        self.assertTrue(missing_error)
+        self.assertIn("unknown alias", missing["errors"])
+        self.assertEqual(self.enqueued, [])
 
 
 class McpHttpTest(unittest.TestCase):
