@@ -21,6 +21,9 @@ TOOL_NAMES = [
     "fork_run",
     "publish_decision",
     "register_external_run",
+    "run_history",
+    "list_campaign",
+    "resolve_alias",
 ]
 
 
@@ -75,7 +78,7 @@ class McpSessionTest(unittest.TestCase):
         listed = self.app.handle({"jsonrpc": "2.0", "id": "list", "method": "tools/list"})
         names = [tool["name"] for tool in listed["result"]["tools"]]
         self.assertEqual(sorted(names), sorted(TOOL_NAMES))
-        self.assertEqual(len(names), 8)
+        self.assertEqual(len(names), 11)
 
         search_error, _, hits = self._call("substrate_search", {"query": "session-note"})
         self.assertFalse(search_error)

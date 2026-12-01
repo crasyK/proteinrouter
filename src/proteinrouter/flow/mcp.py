@@ -1,4 +1,4 @@
-"""Thin MCP server: eight ledger verbs over JSON-RPC.
+"""Thin MCP server: eleven ledger verbs over JSON-RPC.
 
 `McpApp.handle` answers one JSON-RPC object. `serve_stdio` reads newline-delimited
 messages, and also Content-Length frames when that header is present, and writes
@@ -13,6 +13,7 @@ import re
 import shlex
 import sqlite3
 import sys
+from pathlib import Path
 from typing import Any, Callable
 
 from proteinrouter.flow import spec as specmod
@@ -510,6 +511,67 @@ class McpApp:
             return _errors(str(exc))
         return _text_result(result if result is not None else {"ok": True}, False)
 
+    def _run_history(self, args: dict) -> dict:
+        run_id, err = _required_str(args, "run_id")
+        if err:
+            return err
+        assert run_id is not None
+        from proteinrouter.flow.bundle import history
+
+        try:
+            chain = history(self.store, run_id.strip())
+        except KeyError:
+            return _errors("unknown run")
+        except CorruptRun:
+            return _errors("run state is unreadable")
+        return _text_result({"history": chain}, False)
+
+    def _list_campaign(self, args: dict) -> dict:
+        slug, err = _required_str(args, "slug")
+        if err:
+            return err
+        assert slug is not None
+        slug = slug.strip()
+        if not _CAMPAIGN_SLUG.fullmatch(slug):
+            return _errors("unknown campaign")
+        root = getattr(self.store, "root", None)
+        if root is None:
+            return _errors("unknown campaign")
+        campaign_dir = Path(root) / "campaigns" / slug
+        try:
+            present = campaign_dir.is_dir()
+            if present:
+                body = {
+                    "campaign": slug,
+                    "calibration_sets": _calibration_ids(campaign_dir),
+                    "rules": _rule_versions(campaign_dir),
+                    "panels": _panel_names(campaign_dir),
+                }
+        except OSError:
+            return _errors("campaign directory is unreadable")
+        if not present:
+            return _errors("unknown campaign")
+        return _text_result(body, False)
+
+    def _resolve_alias(self, args: dict) -> dict:
+        namespace, err = _required_str(args, "namespace")
+        if err:
+            return err
+        label, err = _required_str(args, "label")
+        if err:
+            return err
+        assert namespace is not None and label is not None
+        from proteinrouter.flow.campaign import resolve_alias
+
+        root = getattr(self.store, "root", None)
+        if root is None:
+            return _errors("unknown alias")
+        try:
+            record = resolve_alias(Path(root), namespace, label)
+        except KeyError:
+            return _errors("unknown alias")
+        return _text_result(record, False)
+
 
 def _command_argv(value: Any) -> tuple[list[str] | None, dict | None]:
     """The ledger stores argv. A string is split as a shell command; a list is argv already."""
@@ -543,6 +605,47 @@ def _optional_list(args: dict, key: str) -> tuple[list | None, dict | None]:
 
 _RUN_REF = re.compile(r"^run:(r-[0-9a-f]{12})$")
 _DEC_REF = re.compile(r"^dec:(d-[0-9a-f]{12})$")
+_CAMPAIGN_SLUG = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
+_VERSION_FILE = re.compile(r"^v([1-9][0-9]*)\.json$")
+
+
+def _calibration_ids(campaign_dir: Path) -> list[str]:
+    ids: list[str] = []
+    for path in _dir_files(campaign_dir / "calibration_sets"):
+        if path.suffix == ".json" and _CAMPAIGN_SLUG.fullmatch(path.stem):
+            ids.append(path.stem)
+    return sorted(ids)
+
+
+def _rule_versions(campaign_dir: Path) -> list[int]:
+    versions: list[int] = []
+    for path in _dir_files(campaign_dir / "rules"):
+        match = _VERSION_FILE.fullmatch(path.name)
+        if match:
+            versions.append(int(match.group(1)))
+    return sorted(versions)
+
+
+def _panel_names(campaign_dir: Path) -> list[str]:
+    found: list[tuple[int, str]] = []
+    for path in _dir_files(campaign_dir / "panels"):
+        match = _VERSION_FILE.fullmatch(path.name)
+        if match:
+            version = int(match.group(1))
+            found.append((version, f"v{version}"))
+    found.sort()
+    return [name for _version, name in found]
+
+
+def _dir_files(directory: Path) -> list[Path]:
+    if not directory.is_dir():
+        return []
+    files: list[Path] = []
+    for path in directory.iterdir():
+        if path.is_symlink() or not path.is_file():
+            continue
+        files.append(path)
+    return files
 
 
 def _tool_defs() -> list[dict[str, Any]]:
@@ -693,6 +796,52 @@ def _tool_defs() -> list[dict[str, Any]]:
                 "required": ["name", "command", "exit_code", "stdout"],
             },
         },
+        {
+            "name": "run_history",
+            "description": (
+                "Follow parent_run_id from this run back to the root. The first item is the run; the last is the root.\n"
+                "Use when: you have a run id and need the parent chain already on the ledger.\n"
+                "Do not use when: you want to submit a run, or you need one step's full state."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "run_id": {"type": "string"},
+                },
+                "required": ["run_id"],
+            },
+        },
+        {
+            "name": "list_campaign",
+            "description": (
+                "Read one campaign directory and list its calibration set ids, rule versions, and panel versions.\n"
+                "Use when: you have a campaign slug and need the calibration sets, rules, and panels already stored.\n"
+                "Do not use when: you want to write a calibration set, a rule, or a panel, or you want to submit a run."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "slug": {"type": "string"},
+                },
+                "required": ["slug"],
+            },
+        },
+        {
+            "name": "resolve_alias",
+            "description": (
+                "Resolve a namespace and label to the canonical candidate id and the aliases stored for it.\n"
+                "Use when: you have a display label and need the candidate id it names.\n"
+                "Do not use when: you want to attach a new label, or you want to submit a run."
+            ),
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "namespace": {"type": "string"},
+                    "label": {"type": "string"},
+                },
+                "required": ["namespace", "label"],
+            },
+        },
     ]
 
 
@@ -705,6 +854,9 @@ _TOOL_FNS: dict[str, Callable[[McpApp, dict], dict]] = {
     "fork_run": McpApp._fork_run,
     "publish_decision": McpApp._publish_decision,
     "register_external_run": McpApp._register_external_run,
+    "run_history": McpApp._run_history,
+    "list_campaign": McpApp._list_campaign,
+    "resolve_alias": McpApp._resolve_alias,
 }
 
 
