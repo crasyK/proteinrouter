@@ -10,6 +10,9 @@
     python3 -m proteinrouter.flow exec -- <command...>          run a command once and record it
     python3 -m proteinrouter.flow mcp [--runs-dir runs]         MCP tools on stdin
     python3 -m proteinrouter.flow token                         print a new random API token
+    python3 -m proteinrouter.flow bundle --campaign <slug> --out handoff.zip
+    python3 -m proteinrouter.flow clone --bundle handoff.zip --runs-dir <dest>
+    python3 -m proteinrouter.flow merge --left <run_id> --right <run_id> --resolution resolution.json --runs-dir <dir>
 """
 
 from __future__ import annotations
@@ -76,6 +79,18 @@ def main(argv: list[str] | None = None) -> int:
     ex.add_argument("command", nargs=argparse.REMAINDER, help="the command, after --")
     mc = sub.add_parser("mcp", help="serve the eight MCP tools on stdin")
     mc.add_argument("--runs-dir", default=runs_default)
+    bu = sub.add_parser("bundle", help="export a campaign workspace to a zip")
+    bu.add_argument("--campaign", required=True)
+    bu.add_argument("--out", required=True)
+    bu.add_argument("--runs-dir", default=runs_default)
+    cl = sub.add_parser("clone", help="import a bundle into another runs directory")
+    cl.add_argument("--bundle", required=True)
+    cl.add_argument("--runs-dir", required=True)
+    mg = sub.add_parser("merge", help="record an explicit merge of two runs")
+    mg.add_argument("--left", required=True)
+    mg.add_argument("--right", required=True)
+    mg.add_argument("--resolution", required=True)
+    mg.add_argument("--runs-dir", required=True)
     args = ap.parse_args(argv)
     catalog = default_catalog()
 
@@ -149,6 +164,41 @@ def main(argv: list[str] | None = None) -> int:
         service = FlowService(store, workers=1)
         service.start()
         serve_stdio(McpApp(store, service.enqueue, "local"))
+        return 0
+    if args.cmd == "bundle":
+        from proteinrouter.flow.bundle import BundleError, export_bundle
+
+        try:
+            export_bundle(args.runs_dir, args.campaign, args.out)
+        except BundleError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(f"wrote {args.out}")
+        return 0
+    if args.cmd == "clone":
+        from proteinrouter.flow.bundle import BundleError, clone_bundle
+
+        try:
+            mapping = clone_bundle(args.bundle, args.runs_dir)
+        except BundleError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps({"runs": mapping}, indent=1, sort_keys=True))
+        return 0
+    if args.cmd == "merge":
+        from proteinrouter.flow.bundle import BundleError, merge_runs
+
+        try:
+            resolution = json.loads(Path(args.resolution).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"resolution is not JSON: {exc}", file=sys.stderr)
+            return 1
+        try:
+            record = merge_runs(args.runs_dir, args.left, args.right, resolution)
+        except BundleError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(record["id"])
         return 0
     if args.cmd == "serve":
         from proteinrouter.flow.server import serve

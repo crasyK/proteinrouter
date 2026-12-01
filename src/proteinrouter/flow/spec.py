@@ -106,9 +106,10 @@ KNOWN_KINDS: dict[str, str] = {
     "metal-site": "arms with and without a metal or hotspots, to test metal-assisted binding",
 }
 STEP_KEYS = {"arm", "id", "tool", "capability", "route", "lane_args", "args", "needs", "map_over", "concurrency", "approval", "est_items", "on_error", "note", "timeout_s"}
-TOP_KEYS = {"spec_version", "name", "kind", "description", "inputs", "budget", "steps", "outputs", "parent_run_id", "fork_intent"}
+TOP_KEYS = {"spec_version", "name", "kind", "description", "inputs", "budget", "steps", "outputs", "parent_run_id", "fork_intent", "branch"}
 PARENT_RE = re.compile(r"^r-[0-9a-f]{12}$")
 FORK_INTENT_RE = re.compile(r"^[a-z][a-z0-9_-]{1,64}$")
+BRANCH_RE = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 INPUT_TYPES = ("string", "integer", "number", "boolean", "json", "list", "fasta")
 
 SPEC_SCHEMA: dict[str, Any] = {
@@ -129,6 +130,7 @@ SPEC_SCHEMA: dict[str, Any] = {
         "description": {"type": "string"},
         "parent_run_id": {"type": "string", "pattern": PARENT_RE.pattern, "description": "run this one was forked from"},
         "fork_intent": {"type": "string", "pattern": FORK_INTENT_RE.pattern, "description": "why the fork exists, for example same_question_swap_model"},
+        "branch": {"type": "string", "pattern": BRANCH_RE.pattern, "description": "branch slug for a fork; several branches may share one parent"},
         "inputs": {
             "type": "object",
             "additionalProperties": {
@@ -431,6 +433,8 @@ def validate(spec: Any, catalog: Catalog, inputs: dict[str, Any] | None = None, 
         fail("parent_run_id must be a run id such as r-0123456789ab")
     if "fork_intent" in spec and (not isinstance(spec["fork_intent"], str) or not FORK_INTENT_RE.fullmatch(spec["fork_intent"])):
         fail("fork_intent must be a slug of lowercase letters, digits, underscore or dash, 1 to 64 characters")
+    if "branch" in spec and (not isinstance(spec["branch"], str) or not BRANCH_RE.fullmatch(spec["branch"])):
+        fail("branch must be a slug of lowercase letters, digits, underscore or dash, 1 to 64 characters")
 
     spec_inputs = spec.get("inputs", {})
     if not isinstance(spec_inputs, dict):

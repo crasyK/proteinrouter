@@ -18,7 +18,8 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     GET  /runs/<id>/files/<path>   one artifact
     POST /runs/<id>/approve        body {"step": "<sid>"}  records the token name on approved_by
     POST /runs/<id>/cancel         records the token name on cancelled_by
-    POST /runs/<id>/fork           body {"name"?, "fork_intent"?, "args"?: {step id: {arg: value}}}
+    POST /runs/<id>/fork           body {"name"?, "fork_intent"?, "branch"?, "args"?: {step id: {arg: value}}}
+    GET  /runs/<id>/history        parent_run_id chain from this run back to the root
     POST /decisions                body {phase, choice, reason, citations: [{ref, contribution}]}
     GET  /decisions/<id>           one decision record
     POST /runs/<id>/invalidate     body {"reason": "..."}  keeps the run, marks it stale
@@ -137,6 +138,7 @@ ROUTES = {
     "approve": (False, ("POST",)),
     "cancel": (False, ("POST",)),
     "fork": (False, ("POST",)),
+    "history": (False, ("GET",)),
     "decisions": (False, ("GET", "POST")),
     "decision": (False, ("GET",)),
     "invalidate": (False, ("POST",)),
@@ -152,7 +154,7 @@ _TOP = {
     "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
     "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search", "digitalis.ttf": "font",
 }
-_RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
+_RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "history": "history", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
 
 
 def _route(segs: list[str]):
@@ -788,6 +790,11 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
 
         def r_run(self, run_id):
             self._send(200, store.state(run_id))
+
+        def r_history(self, run_id):
+            from proteinrouter.flow.bundle import history
+
+            self._send(200, {"history": history(store, run_id)})
 
         def r_dashboard(self):
             try:
