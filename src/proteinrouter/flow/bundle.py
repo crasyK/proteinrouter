@@ -119,6 +119,7 @@ def clone_bundle(bundle: str | Path, runs_dir: str | Path) -> dict[str, str]:
     Checksums are verified before anything is written. Run ids are new.
     parent_run_id and other run ids in the imported JSON point at those new ids.
     CAS bytes are stored by their sha256. Existing destination files are left in place.
+    After those writes, the destination index is rebuilt from the files on disk.
     """
     dest = Path(runs_dir)
     manifest, payloads = _read_verified(Path(bundle))
@@ -158,6 +159,9 @@ def clone_bundle(bundle: str | Path, runs_dir: str | Path) -> dict[str, str]:
         path = _cas_file(dest, digest)
         if not path.is_file():
             _write_bytes(path, raw)
+    from proteinrouter.flow.index import reindex
+
+    reindex(dest)
     return mapping
 
 
