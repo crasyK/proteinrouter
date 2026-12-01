@@ -403,6 +403,7 @@ class RunStore:
                         "warnings": report["warnings"],
                         **({"parent_run_id": spec["parent_run_id"]} if spec.get("parent_run_id") else {}),
                         **({"fork_intent": spec["fork_intent"]} if spec.get("fork_intent") else {}),
+                        **({"branch": spec["branch"]} if spec.get("branch") else {}),
                     }
                 _write_json(run_dir / "state.json", state)
             except BaseException:
@@ -433,7 +434,7 @@ class RunStore:
         except (OSError, ValueError):
             raise CorruptRun(parent_id) from None
         body = body or {}
-        allowed = {"name", "fork_intent", "args"}
+        allowed = {"name", "fork_intent", "args", "branch"}
         unknown = sorted(set(body) - allowed)
         if unknown:
             raise SpecInvalid({"ok": False, "errors": [f"unknown fork key `{unknown[0]}`"], "warnings": [], "plan": {}})
@@ -443,6 +444,8 @@ class RunStore:
             spec["name"] = body["name"]
         if body.get("fork_intent"):
             spec["fork_intent"] = body["fork_intent"]
+        if "branch" in body:
+            spec["branch"] = body["branch"]
         overrides = body.get("args") or {}
         if overrides and not isinstance(overrides, dict):
             raise SpecInvalid({"ok": False, "errors": ["args must be an object of step id to arguments"], "warnings": [], "plan": {}})
