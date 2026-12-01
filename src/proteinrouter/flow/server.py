@@ -30,12 +30,17 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     POST /catalog/gaps             body {wanted_capability, why_existing_tools_failed, fallback_used_run_id?}
     POST /panels                   name a candidate set as the official panel; refused when controls do not match
     GET  /panels/<id>              one official panel
+    GET  /campaigns                slugs from directory names under runs/campaigns
     POST /campaigns/<slug>/calibration-sets   body {id, positives, negatives, settings}; refused if controls or settings are omitted
+    GET  /campaigns/<slug>/calibration-sets   json stems in that campaign
     GET  /campaigns/<slug>/calibration-sets/<id>
     POST /campaigns/<slug>/rules   next version of the gate rules
+    GET  /campaigns/<slug>/rules   integer versions, ascending
     POST /campaigns/<slug>/select  immutable panel snapshot; refused when the cited controls are missing or were scored differently
+    GET  /campaigns/<slug>/panels             version tokens, ascending
     GET  /campaigns/<slug>/panels/v<N>        that snapshot, including the diff against the previous version
     POST /aliases                  body {sequence or candidate_id, namespace, label}
+    GET  /aliases                  {candidate_id, namespace, label} rows from runs/_aliases; optional ?candidate_id=
     GET  /aliases/resolve          ?namespace=&label= returns the canonical candidate_id and its alias history
 
 Tokens come from FLOW_API_TOKEN and FLOW_API_TOKENS (comma separated, each either
@@ -69,7 +74,14 @@ from proteinrouter.flow import skillgen
 from proteinrouter.flow import spec as specmod
 from proteinrouter.flow.catalog import Catalog
 from proteinrouter.flow.decisions import DecisionRejected
-from proteinrouter.flow.campaign import CampaignRefused
+from proteinrouter.flow.campaign import (
+    CampaignRefused,
+    list_aliases,
+    list_calibration_sets,
+    list_campaigns,
+    list_panels,
+    list_rules,
+)
 from proteinrouter.flow.provenance import PanelRefused
 from proteinrouter.flow.external import register_external
 from proteinrouter.flow.mcp import McpApp
@@ -157,18 +169,20 @@ ROUTES = {
     "delete": (False, ("POST",)),
     "search": (False, ("GET",)),
     "gaps": (False, ("POST",)),
-    "calibration_sets": (False, ("POST",)),
+    "calibration_sets": (False, ("GET", "POST")),
     "calibration_set": (False, ("GET",)),
-    "campaign_rules": (False, ("POST",)),
+    "campaign_rules": (False, ("GET", "POST")),
     "campaign_select": (False, ("POST",)),
     "campaign_panel": (False, ("GET",)),
-    "aliases": (False, ("POST",)),
+    "campaign_panels": (False, ("GET",)),
+    "campaigns": (False, ("GET",)),
+    "aliases": (False, ("GET", "POST")),
     "alias_resolve": (False, ("GET",)),
 }
 _TOP = {
     "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
     "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search", "digitalis.ttf": "font",
-    "aliases": "aliases",
+    "aliases": "aliases", "campaigns": "campaigns",
 }
 _RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "history": "history", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
 
@@ -198,6 +212,8 @@ def _route(segs: list[str]):
             return "campaign_rules", [slug]
         if n == 3 and segs[2] == "select":
             return "campaign_select", [slug]
+        if n == 3 and segs[2] == "panels":
+            return "campaign_panels", [slug]
         if n == 4 and segs[2] == "panels":
             return "campaign_panel", [slug, segs[3]]
         return None
@@ -1115,7 +1131,13 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
         def _campaign_refused(self, exc: CampaignRefused):
             return self._send(422, {"ok": False, "errors": exc.errors})
 
+        def r_campaigns(self):
+            self._send(200, {"campaigns": list_campaigns(store.root)})
+
         def r_calibration_sets(self, slug, body=None):
+            if self.command in ("GET", "HEAD"):
+                self._send(200, {"calibration_sets": list_calibration_sets(store.root, slug)})
+                return
             if not isinstance(body, dict):
                 raise _HttpError(400, "body must be a JSON object")
             try:
@@ -1128,6 +1150,9 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             self._send(200, store.calibration_set(slug, set_id))
 
         def r_campaign_rules(self, slug, body=None):
+            if self.command in ("GET", "HEAD"):
+                self._send(200, {"rules": list_rules(store.root, slug)})
+                return
             if not isinstance(body, dict):
                 raise _HttpError(400, "body must be a JSON object")
             try:
@@ -1145,10 +1170,18 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
                 return self._campaign_refused(exc)
             self._send(201, {"version": record["version"], "url": f"/campaigns/{slug}/panels/v{record['version']}"})
 
+        def r_campaign_panels(self, slug):
+            self._send(200, {"panels": list_panels(store.root, slug)})
+
         def r_campaign_panel(self, slug, version):
             self._send(200, store.campaign_panel(slug, version))
 
         def r_aliases(self, body=None):
+            if self.command in ("GET", "HEAD"):
+                query = self._query()
+                candidate_id = query["candidate_id"] if "candidate_id" in query else None
+                self._send(200, {"aliases": list_aliases(store.root, candidate_id)})
+                return
             if not isinstance(body, dict):
                 raise _HttpError(400, "body must be a JSON object")
             try:

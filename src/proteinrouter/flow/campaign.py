@@ -170,12 +170,11 @@ def select_version(root: Path, slug: str, body: dict, author: str) -> dict[str, 
         if reason:
             raise CampaignRefused([reason])
         gates = _load_rule(root, slug, int(rule_version))
-        kept, failed = _evaluate(gates, candidates)
+        kept, failed, passed = _evaluate(gates, candidates)
         directory = _campaign(root, slug) / "panels"
         version = _next_version(directory)
         previous = _previous_ids(directory, version)
-        admitting = str(gates[0]["name"])
-        diff = _diff(previous, kept, failed, admitting)
+        diff = _diff(previous, kept, failed, passed)
         record = {
             "version": version,
             "campaign": slug,
@@ -242,6 +241,68 @@ def resolve_alias(root: Path, namespace: str, label: str) -> dict[str, Any]:
     if record.get("candidate_id") != owner:
         raise KeyError(owner)
     return {"candidate_id": owner, "aliases": list(record.get("aliases") or [])}
+
+
+def list_campaigns(root: Path) -> list[str]:
+    """Directory names under runs/campaigns. Hidden names and symlinks are skipped."""
+    directory = Path(root) / "campaigns"
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    names = []
+    for path in directory.iterdir():
+        if path.name.startswith(".") or path.is_symlink() or not path.is_dir():
+            continue
+        names.append(path.name)
+    return sorted(names)
+
+
+def list_calibration_sets(root: Path, slug: str) -> list[str]:
+    """Json stems in the campaign's calibration set folder."""
+    return _json_stems(_existing_campaign(root, slug) / "calibration_sets")
+
+
+def list_rules(root: Path, slug: str) -> list[int]:
+    """Integer rule versions from v<N>.json, ascending."""
+    return _versions(_existing_campaign(root, slug) / "rules")
+
+
+def list_panels(root: Path, slug: str) -> list[str]:
+    """Panel version tokens from v<N>.json, ascending."""
+    return [f"v{number}" for number in _versions(_existing_campaign(root, slug) / "panels")]
+
+
+def list_aliases(root: Path, candidate_id: str | None = None) -> list[dict[str, str]]:
+    """Display labels stored in runs/_aliases/seq_*.json. A candidate_id keeps only that id."""
+    directory = Path(root) / "_aliases"
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    wanted = candidate_id if isinstance(candidate_id, str) else None
+    rows: list[dict[str, str]] = []
+    for path in sorted(directory.glob("seq_*.json")):
+        if path.name.startswith(".") or path.is_symlink() or not path.is_file():
+            continue
+        if not _CANDIDATE_ID.fullmatch(path.stem):
+            continue
+        if wanted is not None and path.stem != wanted:
+            continue
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError):
+            continue
+        if not isinstance(record, dict) or record.get("candidate_id") != path.stem:
+            continue
+        aliases = record.get("aliases")
+        if not isinstance(aliases, list):
+            continue
+        for alias in aliases:
+            if not isinstance(alias, dict):
+                continue
+            namespace = alias.get("namespace")
+            label = alias.get("label")
+            if not isinstance(namespace, str) or not isinstance(label, str):
+                continue
+            rows.append({"candidate_id": path.stem, "namespace": namespace, "label": label})
+    return rows
 
 
 def _controls(value: Any, label: str, errors: list[str]) -> list[dict[str, Any]]:
@@ -415,33 +476,52 @@ def _pool(value: Any, errors: list[str]) -> list[dict[str, Any]]:
 
 
 def _passes(gate: dict[str, Any], metrics: dict) -> bool:
-    """A missing or failed metric does not become zero. It does not pass the gate."""
+    """An unmeasured metric fails the gate unless on_missing is hold. A measured miss still fails."""
     reading = read_metric(metrics.get(gate["metric"]) if isinstance(metrics, dict) else None)
     if reading["state"] != "measured":
-        return False
+        return gate.get("on_missing", "fail") == "hold"
     return bool(_OPS[gate["op"]](float(reading["value"]), float(gate["threshold"])))
 
 
-def _evaluate(gates: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> tuple[list[str], dict[str, str]]:
+def _evaluate(gates: list[dict[str, Any]], candidates: list[dict[str, Any]]) -> tuple[list[str], dict[str, str], dict[str, str]]:
+    """Ids that passed every gate, the first gate each failure hit, and the last gate each keeper passed."""
     kept: list[str] = []
     failed: dict[str, str] = {}
+    passed: dict[str, str] = {}
     for cand in candidates:
-        cause = next((gate["name"] for gate in gates if not _passes(gate, cand["metrics"])), None)
+        cid = cand["candidate_id"]
+        cause: str | None = None
+        last: str | None = None
+        for gate in gates:
+            if _passes(gate, cand["metrics"]):
+                last = str(gate["name"])
+            elif cause is None:
+                cause = str(gate["name"])
         if cause is None:
-            kept.append(cand["candidate_id"])
+            kept.append(cid)
+            if last is not None:
+                passed[cid] = last
         else:
-            failed[cand["candidate_id"]] = cause
-    return kept, failed
+            failed[cid] = cause
+    return kept, failed, passed
 
 
-def _diff(previous: list[str] | None, kept: list[str], failed: dict[str, str], admitting: str) -> dict[str, list[dict[str, str]]]:
-    """The first snapshot has an empty diff. Later ones name the gate that let a candidate in or out."""
+def _diff(
+    previous: list[str] | None,
+    kept: list[str],
+    failed: dict[str, str],
+    passed: dict[str, str],
+) -> dict[str, list[dict[str, str]]]:
+    """The first snapshot has an empty diff. Later ones name the last gate passed, or the first gate failed."""
     if previous is None:
         return {"entered": [], "exited": []}
     kept_set = set(kept)
-    previous_set = set(previous)
-    entered = [{"candidate_id": cid, "gate": admitting} for cid in kept if cid not in previous_set]
-    exited = [{"candidate_id": cid, "gate": failed.get(cid, admitting)} for cid in previous if cid not in kept_set]
+    entered = [{"candidate_id": cid, "gate": passed[cid]} for cid in kept if cid not in set(previous)]
+    exited = []
+    for cid in previous:
+        if cid in kept_set:
+            continue
+        exited.append({"candidate_id": cid, "gate": failed[cid] if cid in failed else "not_in_pool"})
     return {"entered": entered, "exited": exited}
 
 
@@ -556,6 +636,39 @@ def _next_version(directory: Path) -> int:
 
 def _campaign(root: Path, slug: str) -> Path:
     return Path(root) / "campaigns" / slug
+
+
+def _existing_campaign(root: Path, slug: str) -> Path:
+    slug = _read_slug(slug)
+    path = _campaign(root, slug)
+    if path.is_symlink() or not path.is_dir():
+        raise KeyError(slug)
+    return path
+
+
+def _json_stems(directory: Path) -> list[str]:
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    stems = []
+    for path in directory.iterdir():
+        if path.name.startswith(".") or path.is_symlink() or not path.is_file():
+            continue
+        if path.suffix == ".json":
+            stems.append(path.stem)
+    return sorted(stems)
+
+
+def _versions(directory: Path) -> list[int]:
+    if directory.is_symlink() or not directory.is_dir():
+        return []
+    versions = []
+    for path in directory.iterdir():
+        if path.name.startswith(".") or path.is_symlink() or not path.is_file():
+            continue
+        match = _VERSION_FILE.fullmatch(path.name)
+        if match:
+            versions.append(int(match.group(1)))
+    return sorted(versions)
 
 
 def _read_slug(value: str) -> str:
