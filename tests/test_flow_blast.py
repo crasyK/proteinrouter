@@ -112,6 +112,49 @@ class BlastTest(unittest.TestCase):
         self.assertEqual((self.store.path(other) / "steps" / "a" / "note.txt").read_text(), "same")
         self.assertTrue(self.store.state(other)["stale"])
 
+    def test_campaign_panel_citing_the_other_run_becomes_stale(self):
+        run_id = self._run("same")
+        other = self._run("same")
+        panels = self.store.root / "campaigns" / "albumin" / "panels"
+        panels.mkdir(parents=True)
+        cited = panels / "v2.json"
+        quiet = panels / "v1.json"
+        primary = self.store.root / "campaigns" / "zeta" / "panels" / "v1.json"
+        cited.write_text(json.dumps({"version": 2, "source_run": other}), encoding="utf-8")
+        quiet.write_text(json.dumps({"version": 1, "candidates": ["seq_abcd"]}), encoding="utf-8")
+        primary.parent.mkdir(parents=True)
+        primary.write_text(json.dumps({"version": 1, "source_run": run_id, "also": other}), encoding="utf-8")
+        outside = self.store.root / "campaigns" / "albumin" / "loose.json"
+        outside.write_text(json.dumps({"source_run": other}), encoding="utf-8")
+        linked = panels / "v9.json"
+        linked.symlink_to(outside)
+
+        report = self.store.invalidate(run_id, {"reason": "the sample was paired wrong"}, "ada")
+
+        self.assertEqual(
+            report["panels"],
+            ["campaigns/albumin/panels/v2.json", "campaigns/zeta/panels/v1.json"],
+        )
+        saved = json.loads(cited.read_text(encoding="utf-8"))
+        self.assertTrue(saved["stale"])
+        self.assertEqual(saved["stale_reason"], "the sample was paired wrong")
+        self.assertEqual(saved["stale_because"], other)
+        self.assertEqual(saved["stale_by"], "ada")
+        stamped = json.loads((self.store.path(run_id) / "STALE").read_text())
+        self.assertEqual(saved["stale_at"], stamped["at"])
+        named = json.loads(primary.read_text(encoding="utf-8"))
+        self.assertTrue(named["stale"])
+        self.assertEqual(named["stale_because"], run_id)
+        self.assertEqual(named["stale_at"], stamped["at"])
+        self.assertEqual(json.loads(quiet.read_text(encoding="utf-8")), {"version": 1, "candidates": ["seq_abcd"]})
+        self.assertNotIn("stale", json.loads(outside.read_text(encoding="utf-8")))
+        self.assertTrue(cited.is_file())
+        self.assertTrue(quiet.is_file())
+        self.assertTrue(primary.is_file())
+        self.assertTrue(linked.is_symlink())
+        self.assertEqual((self.store.path(run_id) / "steps" / "a" / "note.txt").read_text(), "same")
+        self.assertEqual((self.store.path(other) / "steps" / "a" / "note.txt").read_text(), "same")
+
 
 if __name__ == "__main__":
     unittest.main()

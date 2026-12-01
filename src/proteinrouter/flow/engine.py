@@ -738,7 +738,8 @@ class RunStore:
 
         Every other run that shares its artifact bytes is marked stale too, once, with the same
         reason and actor and ``stale_because`` set to this run. Decisions that cite those runs
-        are marked stale as well. Files stay on disk.
+        are marked stale as well. Campaign panel snapshots whose text cites this run or one of
+        those runs are marked stale in place. Files stay on disk.
 
         Raises KeyError for an unknown run, ValueError for a bad body, CorruptRun if state.json is unreadable.
         """
@@ -769,6 +770,7 @@ class RunStore:
                     _write_json(self.root / "_decisions" / f"{decision_id}.json", record)
                     self.index.upsert_decision(record)
                     marked.append({"id": decision_id, "stale": True})
+        panels = self._mark_campaign_panels(run_id, stale_runs, reason, who, marker["at"])
         self.bus.emit(run_id, "run.invalidated", reason=reason, actor=who, decisions=len(marked))
         return {
             "id": run_id,
@@ -779,7 +781,55 @@ class RunStore:
             "shares": shares,
             "stale_runs": stale_runs,
             "decisions": marked,
+            "panels": panels,
         }
+
+    def _mark_campaign_panels(self, run_id: str, stale_runs: list[str], reason: str, actor: str, at: str) -> list[str]:
+        """Mark ``campaigns/*/panels/v*.json`` snapshots that cite ``run_id`` or a sharing run.
+
+        Symlinks are skipped. A snapshot that cites neither id is left unchanged. The
+        invalidated run wins when a file cites it; otherwise ``stale_because`` is the
+        sharing run the file cites. Paths are relative to the store root and sorted.
+        """
+        campaigns = self.root / "campaigns"
+        if campaigns.is_symlink() or not campaigns.is_dir():
+            return []
+        try:
+            campaign_dirs = sorted(campaigns.iterdir(), key=lambda item: item.name)
+        except OSError:
+            return []
+        marked: list[str] = []
+        for campaign in campaign_dirs:
+            if campaign.is_symlink() or not campaign.is_dir():
+                continue
+            directory = campaign / "panels"
+            if directory.is_symlink() or not directory.is_dir():
+                continue
+            try:
+                files = sorted(directory.glob("v*.json"), key=lambda item: item.name)
+            except OSError:
+                continue
+            for path in files:
+                if path.is_symlink() or not path.is_file():
+                    continue
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except OSError:
+                    continue
+                because = run_id if run_id in text else next((other for other in stale_runs if other in text), None)
+                if because is None:
+                    continue
+                try:
+                    record = json.loads(text)
+                except (ValueError, RecursionError):
+                    continue
+                if not isinstance(record, dict):
+                    continue
+                record.update(stale=True, stale_reason=reason, stale_because=because, stale_by=actor, stale_at=at)
+                _write_json(path, record)
+                marked.append(path.relative_to(self.root).as_posix())
+        marked.sort()
+        return marked
 
     def select_panel(self, body: dict, author: str | None) -> dict:
         """Write an official panel, or raise PanelRefused when the controls do not match."""
