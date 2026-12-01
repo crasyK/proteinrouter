@@ -1,0 +1,7 @@
+# Exclude raw post-mortem archives, runtime outputs, and secrets from Claude Code context and grep
+hackdata/
+runs/
+.env
+.venv/
+__pycache__/
+*.pyc

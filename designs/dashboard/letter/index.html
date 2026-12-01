@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site I binder, second pass — ProteinRouter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,450;1,6..72,520&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f6f1e8;
+      --ink: #3c2a1c;
+      --soft: #6f5b4c;
+      --faint: #8a7364;
+      --rule: #e0d3c4;
+      --rule-strong: #c9b5a2;
+      --terracotta: #b45c34;
+      --clay: #6b4530;
+      --measure: 38rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { background: var(--paper); }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+      font-size: 1.0625rem;
+      line-height: 1.5;
+      font-weight: 400;
+    }
+
+    .sheet {
+      max-width: var(--measure);
+      margin: 0 auto;
+      padding-inline: 1.5rem;
+      padding-top: 2.75rem;
+      padding-bottom: 5.5rem;
+    }
+
+    .mast {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .mark {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .run-id {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .opening { margin-top: 2.75rem; }
+
+    h1 {
+      margin: 0.4rem 0 1.15rem;
+      font-family: "Newsreader", "Iowan Old Style", Palatino, Georgia, serif;
+      font-weight: 450;
+      font-style: italic;
+      font-size: clamp(2.45rem, 6vw, 3.35rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .who {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 1.2rem;
+      line-height: 1.4;
+    }
+
+    .who b { font-weight: 500; }
+
+    .when {
+      margin: 0.2rem 0 0;
+      color: var(--soft);
+      font-size: 0.95rem;
+    }
+
+    .status {
+      margin: 1.15rem 0 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--terracotta);
+    }
+
+    h2 {
+      margin: 0 0 1.15rem;
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+    }
+
+    .decision { margin-top: clamp(4.5rem, 10vw, 6.5rem); }
+
+    .prose {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 1.3rem;
+      line-height: 1.55;
+      font-weight: 400;
+    }
+
+    .prose sup {
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 0.68em;
+      font-weight: 600;
+      color: var(--clay);
+      margin-left: 0.08em;
+      letter-spacing: 0;
+    }
+
+    .notes {
+      margin: 1.75rem 0 0;
+      padding: 1.15rem 0 0;
+      border-top: 1px solid var(--rule);
+      list-style: none;
+    }
+
+    .notes li {
+      display: grid;
+      grid-template-columns: 1.25rem 1fr;
+      gap: 0.35rem 0.65rem;
+      margin: 0 0 1rem;
+    }
+
+    .notes li:last-child { margin-bottom: 0; }
+
+    .num {
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--clay);
+      padding-top: 0.28rem;
+    }
+
+    .cite-ref {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .cite-ref span {
+      font-weight: 400;
+      color: var(--soft);
+    }
+
+    .cite-note {
+      margin: 0.15rem 0 0;
+      color: var(--soft);
+      font-size: 0.95rem;
+      max-width: 36em;
+    }
+
+    .previous { margin-top: clamp(4.5rem, 10vw, 7.5rem); }
+
+    blockquote {
+      margin: 0;
+      padding: 0.15rem 0 0.15rem 1.15rem;
+      border-left: 1px solid var(--terracotta);
+    }
+
+    .prev-title {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-style: italic;
+      font-weight: 450;
+      font-size: 1.85rem;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+    }
+
+    .prev-meta {
+      margin: 0.7rem 0 0;
+      color: var(--soft);
+      font-size: 0.95rem;
+    }
+
+    .prev-prose {
+      margin: 0.85rem 0 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 1.12rem;
+      line-height: 1.5;
+      max-width: 36em;
+    }
+
+    .ledger {
+      margin: 0.85rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--faint);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .close { margin-top: clamp(4.5rem, 10vw, 7.5rem); }
+
+    .close-note {
+      margin: 0 0 1.5rem;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 1.12rem;
+      line-height: 1.5;
+      max-width: 36em;
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    button {
+      font-family: "Source Sans 3", sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      padding: 0.9rem 1.1rem;
+      border-radius: 2px;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .approve {
+      background: var(--ink);
+      color: var(--paper);
+      border: 1px solid var(--ink);
+    }
+
+    .approve:hover { background: var(--clay); border-color: var(--clay); }
+
+    .cancel {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+    }
+
+    .cancel:hover { border-color: var(--ink); }
+
+    button:focus-visible {
+      outline: 2px solid var(--terracotta);
+      outline-offset: 3px;
+    }
+
+    .sample {
+      margin: 2rem 0 0;
+      font-size: 0.8125rem;
+      color: var(--faint);
+      max-width: 36em;
+    }
+
+    ::selection {
+      background: #e7cbb8;
+      color: var(--ink);
+    }
+
+    @media (max-width: 480px) {
+      .sheet { padding-inline: 1.25rem; }
+      .mast { align-items: flex-start; flex-direction: column; gap: 0.25rem; }
+    }
+
+    @media print {
+      .sheet { padding-top: 0; }
+      button { border: 1px solid var(--ink); }
+    }
+  </style>
+</head>
+<body>
+  <article class="sheet">
+    <header class="mast">
+      <p class="mark">ProteinRouter</p>
+      <p class="run-id">r-d3a0c0000011</p>
+    </header>
+
+    <header class="opening">
+      <h1>Site I binder, second pass</h1>
+      <p class="who">Run by <b>binder-bench</b></p>
+      <p class="when">30 November 2026</p>
+      <p class="status">Waiting for approval of the design step.</p>
+    </header>
+
+    <section class="decision" aria-labelledby="decision-h">
+      <h2 id="decision-h">Decision</h2>
+      <p class="prose">We keep the site I pose from the previous page. That page folded it against human serum albumin, PDB&nbsp;7DJN, on the same scorer as the known albumin binders, and the panel separated the pose from the decoys.<sup>1</sup> Opening a second generator would spend what is left of the budget on a question the ledger already answered.<sup>2</sup></p>
+      <ol class="notes">
+        <li>
+          <span class="num">1</span>
+          <div>
+            <p class="cite-ref">run:r-d3a0c0000001 <span>· hsa-binder-validation</span></p>
+            <p class="cite-note">Contributed the shared-scorer panel for this pose.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <div>
+            <p class="cite-ref">step:r-d3a0c0000001/cal_iptm <span>· same page</span></p>
+            <p class="cite-note">Contributed the comparison with the known binders, scored the same way.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="previous" aria-labelledby="prev-h">
+      <h2 id="prev-h">Previous page</h2>
+      <blockquote>
+        <p class="prev-title">Site I binder, first fold</p>
+        <p class="prev-meta">Run by binder-bench · Succeeded · 28 November 2026</p>
+        <p class="prev-prose">The page this one continues. The fork carries its pose forward and stops at the paid design step, which has not started.</p>
+        <p class="ledger">r-d3a0c0000001 · hsa-binder-validation</p>
+      </blockquote>
+    </section>
+
+    <section class="close" aria-labelledby="close-h">
+      <h2 id="close-h">This page</h2>
+      <p class="close-note">Approving lets the design step spend from the shared budget. Cancelling stops this page and leaves the previous one as it stands.</p>
+      <div class="actions">
+        <button type="button" class="approve">Approve the design step</button>
+        <button type="button" class="cancel">Cancel the run</button>
+      </div>
+      <p class="sample">Sample page for the letter study. Human serum albumin, PDB 7DJN. The buttons are not wired to a ledger. Decision d-d3a0c0000011, written by binder-bench.</p>
+    </section>
+  </article>
+</body>
+</html>

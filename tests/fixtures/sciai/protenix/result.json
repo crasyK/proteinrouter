@@ -1,0 +1,67 @@
+{
+ "schema": "fs2-serve.nebius.ai/scientific-run-result/v2",
+ "operation_id": "op-4edd8d3c10fde724",
+ "model_id": "protenix-v2",
+ "status": "succeeded",
+ "terminal_status": "succeeded",
+ "output_manifest": {
+  "artifact_id": "4fad48b8-8c4a-54f2-805d-0477635777ce",
+  "sha256": "99af7f33627b2b10d7be897c694c2b8e00f016753718f045ad4356071b9172a3",
+  "size_bytes": 979,
+  "media_type": "application/vnd.fs2.scientific-manifest+json",
+  "compression": "none"
+ },
+ "semantic_validation": {
+  "validator_id": "protenix-v2-upstream-v2-0-0",
+  "status": "passed",
+  "model_revision": "TMF001/protenix-v2-weights@653edab28103133512575365130916e3fd23ecc3",
+  "structure_count": 1,
+  "atom_count": 602
+ },
+ "native_result": {
+  "validation": {
+   "validator_id": "protenix-v2-upstream-v2-0-0",
+   "status": "passed",
+   "model_revision": "TMF001/protenix-v2-weights@653edab28103133512575365130916e3fd23ecc3",
+   "structure_count": 1,
+   "atom_count": 602
+  },
+  "files": [
+   {
+    "name": "prediction.101.0",
+    "semantic_type": "protein-structure-mmcif/v1",
+    "media_type": "chemical/x-mmcif",
+    "compression": null,
+    "file": {
+     "path": "outputs/ubq/seed_101/predictions/ubq_sample_0.cif",
+     "sha256": "ffe90af044f2d7db96f93388b57fc9de079967cf75d85ae241336fd67e934bfd",
+     "size_bytes": 59661
+    }
+   },
+   {
+    "name": "upstream-summary.101.0",
+    "semantic_type": "structure-upstream-summary-json/v1",
+    "media_type": "application/json",
+    "compression": null,
+    "file": {
+     "path": "outputs/ubq/seed_101/predictions/ubq_summary_confidence_sample_0.json",
+     "sha256": "053ba76fe1f0d471238d874e6a30304db7865c6af15685ca5097459990eaf095",
+     "size_bytes": 702
+    }
+   },
+   {
+    "name": "confidence",
+    "semantic_type": "structure-confidence-json/v1",
+    "media_type": "application/json",
+    "compression": null,
+    "file": {
+     "path": "outputs/confidence.json",
+     "sha256": "2a3a9ed18ee27ef940c0e526a6de88e4b70a28ead537f0add0ac82a4bff2743a",
+     "size_bytes": 740
+    }
+   }
+  ],
+  "command_seconds": 87.85031966306269,
+  "command_timing_scope": "terminal-stage-only"
+ }
+}

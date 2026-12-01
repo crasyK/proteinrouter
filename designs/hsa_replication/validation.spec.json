@@ -1,0 +1,327 @@
+{
+  "spec_version": "0.1",
+  "name": "hsa-binder-validation",
+  "kind": "validation",
+  "description": "Validate binder candidates against HSA and against 22 known albumin binders scored the same way. Candidates and references are folded on ONE scorer on purpose (japanfold.fold, boltz2, JapanFold builds its own MSA for both chains, write_pae true): mixing providers changed one design from ipTM 0.39 to 0.91. The PAE file only comes from this paid JapanFold lane, hence budget 1.0; the JapanFold account allows two concurrent jobs, so a full run takes 30-40 minutes. Checks: QC, diversity, ipTM, ipSAE, aggregation (A3D), then an FcRn control for the top 5 (fcrn_ctrl = HSA + FcRn + beta-2-microglobulin without binder; fcrn = each top candidate added, compare pair ipTM). Not covered: epitope/forbidden-zone check, Ramachandran, BLAST.",
+  "budget": {
+    "usd_max": 1.0
+  },
+  "inputs": {
+    "binders_fasta": {
+      "type": "fasta",
+      "required": true,
+      "description": "candidate binders to validate, FASTA, at most 60 (local.diversity limit). Each is chain B against HSA chain A in the fold_c complex and chain A in the FcRn control (fcrn step)."
+    },
+    "reference_fasta": {
+      "type": "fasta",
+      "required": true,
+      "description": "known albumin binders, folded and scored exactly like the candidates (same japanfold.fold lane, same ipTM, ipSAE and A3D steps): this is the calibration set (designs/hsa_replication/reference_binders.fasta, 22 sequences)"
+    },
+    "hsa_sequence": {
+      "type": "string",
+      "required": true,
+      "description": "the 561 resolved residues of 7DJN chain A. Always the FULL protein, never a crop."
+    },
+    "fcrn_sequence": {
+      "type": "string",
+      "required": true,
+      "description": "FcRn p51 chain, 6QIO"
+    },
+    "b2m_sequence": {
+      "type": "string",
+      "required": true,
+      "description": "beta-2-microglobulin, 6QIO"
+    },
+    "iptm_threshold": {
+      "type": "number",
+      "default": 0.6,
+      "description": "ipTM cut-off of the original screen; local.calibrate reports how many of the known binders pass it and withholds a pass/fail verdict if too few do"
+    },
+    "ipsae_threshold": {
+      "type": "number",
+      "default": 0.5,
+      "description": "ipSAE_min floor. Not a literature value: in the original session the finalised candidates sat between 0.63 and 0.86 and the next value down was 0.26, so 0.5 separated two populations. local.calibrate reports how many known binders pass it."
+    }
+  },
+  "steps": [
+    {
+      "id": "cands",
+      "tool": "local.parse_fasta",
+      "args": {
+        "text": "${inputs.binders_fasta}"
+      }
+    },
+    {
+      "id": "refs",
+      "tool": "local.parse_fasta",
+      "args": {
+        "text": "${inputs.reference_fasta}"
+      }
+    },
+    {
+      "id": "qc",
+      "tool": "local.qc",
+      "map_over": "${steps.cands.sequences}",
+      "est_items": 20,
+      "args": {
+        "sequence": "${item}",
+        "must_pass": false
+      }
+    },
+    {
+      "id": "diversity",
+      "tool": "local.diversity",
+      "args": {
+        "sequences": "${steps.cands.sequences}",
+        "ids": "${steps.cands.ids}",
+        "cutoff": 0.7
+      }
+    },
+    {
+      "id": "fold_c",
+      "tool": "japanfold.fold",
+      "map_over": "${steps.cands.sequences}",
+      "est_items": 20,
+      "concurrency": 2,
+      "args": {
+        "model": "boltz2",
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "write_pae": true
+      }
+    },
+    {
+      "id": "fold_r",
+      "tool": "japanfold.fold",
+      "map_over": "${steps.refs.sequences}",
+      "est_items": 22,
+      "concurrency": 2,
+      "args": {
+        "model": "boltz2",
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "write_pae": true
+      }
+    },
+    {
+      "id": "z_iptm_c",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.cands.ids}",
+          "value": "${steps.fold_c.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "z_iptm_r",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.refs.ids}",
+          "value": "${steps.fold_r.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "cal_iptm",
+      "tool": "local.calibrate",
+      "args": {
+        "references": "${steps.z_iptm_r.items}",
+        "candidates": "${steps.z_iptm_c.items}",
+        "higher_is_better": true,
+        "threshold": "${inputs.iptm_threshold}"
+      }
+    },
+    {
+      "id": "ipsae_c",
+      "tool": "local.ipsae",
+      "map_over": "${steps.fold_c.items}",
+      "est_items": 20,
+      "args": {
+        "structure": "${item.structure_file}",
+        "pae": "${item.pae_file}",
+        "binder_chain": "B",
+        "target_chain": "A"
+      }
+    },
+    {
+      "id": "ipsae_r",
+      "tool": "local.ipsae",
+      "map_over": "${steps.fold_r.items}",
+      "est_items": 22,
+      "args": {
+        "structure": "${item.structure_file}",
+        "pae": "${item.pae_file}",
+        "binder_chain": "B",
+        "target_chain": "A"
+      }
+    },
+    {
+      "id": "z_ipsae_c",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.cands.ids}",
+          "value": "${steps.ipsae_c.items.*.ipsae_min}"
+        }
+      }
+    },
+    {
+      "id": "z_ipsae_r",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.refs.ids}",
+          "value": "${steps.ipsae_r.items.*.ipsae_min}"
+        }
+      }
+    },
+    {
+      "id": "cal_ipsae",
+      "tool": "local.calibrate",
+      "args": {
+        "references": "${steps.z_ipsae_r.items}",
+        "candidates": "${steps.z_ipsae_c.items}",
+        "higher_is_better": true,
+        "threshold": "${inputs.ipsae_threshold}"
+      }
+    },
+    {
+      "id": "agg_c",
+      "tool": "local.aggregation",
+      "map_over": "${steps.fold_c.items}",
+      "est_items": 20,
+      "args": {
+        "structure": "${item.structure_file}",
+        "chain": "B",
+        "method": "a3d",
+        "per_residue": false
+      }
+    },
+    {
+      "id": "agg_r",
+      "tool": "local.aggregation",
+      "map_over": "${steps.fold_r.items}",
+      "est_items": 22,
+      "args": {
+        "structure": "${item.structure_file}",
+        "chain": "B",
+        "method": "a3d",
+        "per_residue": false
+      }
+    },
+    {
+      "id": "z_agg_c",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.cands.ids}",
+          "value": "${steps.agg_c.items.*.mean_score}"
+        }
+      }
+    },
+    {
+      "id": "z_agg_r",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "name": "${steps.refs.ids}",
+          "value": "${steps.agg_r.items.*.mean_score}"
+        }
+      }
+    },
+    {
+      "id": "cal_agg",
+      "tool": "local.calibrate",
+      "args": {
+        "references": "${steps.z_agg_r.items}",
+        "candidates": "${steps.z_agg_c.items}",
+        "higher_is_better": false
+      }
+    },
+    {
+      "id": "z_rank",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "id": "${steps.cands.ids}",
+          "sequence": "${steps.cands.sequences}",
+          "iptm": "${steps.fold_c.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "top",
+      "tool": "local.select_top",
+      "args": {
+        "items": "${steps.z_rank.items}",
+        "key": "iptm",
+        "n": 5
+      }
+    },
+    {
+      "id": "fcrn_ctrl",
+      "tool": "japanfold.fold",
+      "args": {
+        "model": "boltz2",
+        "chains": {
+          "B": "${inputs.hsa_sequence}",
+          "C": "${inputs.fcrn_sequence}",
+          "D": "${inputs.b2m_sequence}"
+        }
+      }
+    },
+    {
+      "id": "fcrn",
+      "tool": "japanfold.fold",
+      "map_over": "${steps.top.sequences}",
+      "est_items": 5,
+      "concurrency": 2,
+      "args": {
+        "model": "boltz2",
+        "chains": {
+          "A": "${item}",
+          "B": "${inputs.hsa_sequence}",
+          "C": "${inputs.fcrn_sequence}",
+          "D": "${inputs.b2m_sequence}"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "ids": "${steps.cands.ids}",
+    "qc_ok": "${steps.qc.items.*.ok}",
+    "qc_cysteines": "${steps.qc.items.*.cysteine_count}",
+    "diversity_ok": "${steps.diversity.ok}",
+    "diversity_max_identity": "${steps.diversity.max_identity}",
+    "diversity_redundant_pairs": "${steps.diversity.redundant_pairs}",
+    "iptm": "${steps.fold_c.items.*.iptm}",
+    "iptm_reference": "${steps.fold_r.items.*.iptm}",
+    "reference_ids": "${steps.refs.ids}",
+    "iptm_calibration": "${steps.cal_iptm.candidates}",
+    "iptm_control_pass_rate": "${steps.cal_iptm.control_pass_rate}",
+    "iptm_calibrated": "${steps.cal_iptm.calibrated}",
+    "iptm_verdict": "${steps.cal_iptm.verdict}",
+    "a3d": "${steps.agg_c.items.*.mean_score}",
+    "a3d_reference": "${steps.agg_r.items.*.mean_score}",
+    "a3d_calibration": "${steps.cal_agg.candidates}",
+    "fcrn_control_iptm": "${steps.fcrn_ctrl.iptm}",
+    "fcrn_control_pairs": "${steps.fcrn_ctrl.pair_chains_iptm}",
+    "fcrn_top_ids": "${steps.top.values}",
+    "fcrn_iptm": "${steps.fcrn.items.*.iptm}",
+    "fcrn_pairs": "${steps.fcrn.items.*.pair_chains_iptm}",
+    "ipsae_min": "${steps.ipsae_c.items.*.ipsae_min}",
+    "ipsae_min_reference": "${steps.ipsae_r.items.*.ipsae_min}",
+    "ipsae_binder_to_target": "${steps.ipsae_c.items.*.ipsae_binder_to_target}",
+    "ipsae_target_to_binder": "${steps.ipsae_c.items.*.ipsae_target_to_binder}",
+    "ipsae_calibration": "${steps.cal_ipsae.candidates}",
+    "ipsae_control_pass_rate": "${steps.cal_ipsae.control_pass_rate}",
+    "ipsae_calibrated": "${steps.cal_ipsae.calibrated}",
+    "ipsae_verdict": "${steps.cal_ipsae.verdict}"
+  }
+}

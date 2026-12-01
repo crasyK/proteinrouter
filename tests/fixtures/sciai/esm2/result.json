@@ -1,0 +1,54 @@
+{
+ "schema": "fs2-serve.nebius.ai/scientific-run-result/v2",
+ "operation_id": "op-094c87f51eb66316",
+ "model_id": "esm2-650m",
+ "status": "succeeded",
+ "terminal_status": "succeeded",
+ "output_manifest": {
+  "artifact_id": "041e217c-1997-501c-bc9b-ce203f179903",
+  "sha256": "f3eed7b09a900a8113ca987f6889f22010ce9cdcbd75a2ec9e2e9935df359830",
+  "size_bytes": 642,
+  "media_type": "application/vnd.fs2.scientific-manifest+json",
+  "compression": "none"
+ },
+ "semantic_validation": {
+  "status": "passed",
+  "validator_id": "esm2-score-v1",
+  "rows_completed": 2,
+  "residues_scored": 202
+ },
+ "native_result": {
+  "validation": {
+   "status": "passed",
+   "validator_id": "esm2-score-v1",
+   "rows_completed": 2,
+   "residues_scored": 202
+  },
+  "files": [
+   {
+    "name": "result",
+    "semantic_type": "esm2-score-result/v1",
+    "media_type": "application/json",
+    "compression": null,
+    "file": {
+     "path": "result.json",
+     "sha256": "05dc1a7be5af49230be482e8468c433f4ec3ebc0952ecae7572d10d479b89677",
+     "size_bytes": 2024
+    }
+   },
+   {
+    "name": "scores",
+    "semantic_type": "esm2-score-table/v1",
+    "media_type": "text/csv",
+    "compression": null,
+    "file": {
+     "path": "scores.csv",
+     "sha256": "aaba6370685ef567e0860369b392267fe4057f20bcc289c3dd39ef9a580203a9",
+     "size_bytes": 166
+    }
+   }
+  ],
+  "command_seconds": 17.31099577015266,
+  "command_timing_scope": "terminal-stage-only"
+ }
+}

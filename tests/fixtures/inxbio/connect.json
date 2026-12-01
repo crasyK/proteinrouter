@@ -1,0 +1,13 @@
+{
+ "connected": true,
+ "server": {
+  "version": "26.2",
+  "brand": "InXBio",
+  "url": "https://demo.protxplain.com"
+ },
+ "user": {
+  "id": "0000000000000000",
+  "email": "user@example.org",
+  "username": "user"
+ }
+}

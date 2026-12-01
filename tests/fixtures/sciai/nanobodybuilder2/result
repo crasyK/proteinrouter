@@ -1,0 +1,45 @@
+{
+  "model_id": "nanobodybuilder2",
+  "model_version": "ImmuneBuilder 1.2 / NanoBodyBuilder2",
+  "source_revision": "0df4e2ad82a1aa60f37ea9dae335d1198159ef78",
+  "input_sha256": "f8f61482d3205720914e55810d5794bd11ee1ffb8b5ffce5dce17397306cc01a",
+  "parameters": {
+    "numbering_scheme": "imgt",
+    "model_ids": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "save_all": false,
+    "n_threads": -1,
+    "check_for_strained_bonds": true
+  },
+  "operation": "predict",
+  "checkpoint_sha256": {
+    "1": "2f8f398a95e2fd3fe38527415471a60346cb131864a1a4ef081e11816d74e995",
+    "2": "41c163511ad20d1aa67fbd50f64ced9a25381d0618847b16a19d5e14df73297e",
+    "3": "8de57b3f0b6b89acb0e87fc7b647522666dd90e86ed3138417cbcd785c982c4d",
+    "4": "96f3cfba8de00e4c833bc73efa821f6022ed65e951a4289c7e3b5409527964e0"
+  },
+  "files": {
+    "final_model.pdb": {
+      "sha256": "771f0ee931448413de08cb72744cc13e5011171aed524c61ba811611e3ba2637",
+      "size_bytes": 151940
+    }
+  },
+  "structures": {
+    "final_model.pdb": {
+      "atoms": 1873,
+      "residues": 126,
+      "sequence": "QVQLVESGGGLVQAGGSLRLSCAASGRTFSSYAMGWFRQAPGKEREFVAAISWSGGSTYYADSVKGRFTISRDNAKNTVYLQMNSLKPEDTAVYYCAADLRGGYSGSYYYTDYDYWGQGTQVTVSS"
+    }
+  },
+  "runtime_metrics": {
+    "native_command_seconds": 41.43781569600105,
+    "backend": "cuda"
+  },
+  "refinement_convergence": "not_reported_by_upstream_save_api",
+  "uncertainty_interpretation": "Native ensemble coordinate spread; refined PDB B-factor is its square root, not pLDDT or Kd.",
+  "sequence_scope": "The native ANARCI-selected VHH domain; flanking non-domain residues may be trimmed."
+}

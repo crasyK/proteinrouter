@@ -1,0 +1,178 @@
+{
+  "spec_version": "0.1",
+  "name": "hsa-site1-rfd4-cycle",
+  "kind": "generation-cycle",
+  "description": "One generation cycle against HSA Site 1: crop 7DJN 192-353, 8 RFD4 designs steered by hotspots, refold each against the FULL HSA on pin:nvidia.boltz2 (free; returns ipTM and pLDDT but no PAE file, so this spec cannot compute ipSAE), self-consistency, aggregation, ipTM filter. Survivors still need the validation spec (JapanFold fold with PAE, ipSAE, calibration against known binders).",
+  "budget": {
+    "usd_max": 1.0
+  },
+  "inputs": {
+    "hsa_sequence": {
+      "type": "string",
+      "required": true,
+      "description": "the 561 resolved residues of 7DJN chain A (designs/hsa_replication/inputs_validation_data.json). Refolds always use the FULL protein."
+    },
+    "hotspots": {
+      "type": "list",
+      "default": [
+        "A36",
+        "A38",
+        "A39",
+        "A79",
+        "A128"
+      ],
+      "description": "Site 1 steering residues A227,A229,A230,A270,A321 in the NUMBERING OF THE CROPPED FILE (crop 192-353 removes 191 residues and the 299/300 gap, so 227->36, 229->38, 230->39, 270->79, 321->128). Change the crop and you must change these."
+    },
+    "binder_length": {
+      "type": "string",
+      "default": "55-78",
+      "description": "designed binder length range. Measured on 727 designs: median ipTM 0.81 at 60-79, 0.64 at 80-89, 0.53 at 90, so never extend upward."
+    },
+    "seed": {
+      "type": "integer",
+      "default": 7001,
+      "description": "RFD4 noise seed. One cycle = one seed = 8 designs; repeat the run with other seeds to scale (the original used seed bases 3000-10000, 20-24 cycles each). Record every seed."
+    },
+    "iptm_threshold": {
+      "type": "number",
+      "default": 0.6,
+      "description": "ipTM cut-off of the original screen"
+    }
+  },
+  "steps": [
+    {
+      "id": "crop",
+      "tool": "local.crop_structure",
+      "args": {
+        "structure": "pdb:7DJN",
+        "chain": "A",
+        "residues": "192-353"
+      }
+    },
+    {
+      "id": "design",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${steps.crop.structure_file}",
+        "contig": "${inputs.binder_length}, /0, ${steps.crop.contig}",
+        "hotspots": "${inputs.hotspots}",
+        "num_designs": 8,
+        "seed": "${inputs.seed}"
+      }
+    },
+    {
+      "id": "qc",
+      "tool": "local.qc",
+      "map_over": "${steps.design.sequences}",
+      "est_items": 8,
+      "args": {
+        "sequence": "${item}",
+        "must_pass": false
+      }
+    },
+    {
+      "id": "diversity",
+      "tool": "local.diversity",
+      "args": {
+        "sequences": "${steps.design.sequences}",
+        "cutoff": 0.7
+      }
+    },
+    {
+      "id": "msa",
+      "capability": "msa",
+      "args": {
+        "sequence": "${inputs.hsa_sequence}"
+      }
+    },
+    {
+      "id": "fold",
+      "capability": "fold_complex",
+      "route": "pin:nvidia.boltz2",
+      "map_over": "${steps.design.sequences}",
+      "est_items": 8,
+      "concurrency": 2,
+      "args": {
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "msas": {
+          "A": "${steps.msa.a3m}"
+        }
+      }
+    },
+    {
+      "id": "pairs",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.design.sequences}",
+          "design_file": "${steps.design.structure_files}",
+          "pred": "${steps.fold.items}"
+        }
+      }
+    },
+    {
+      "id": "consistency",
+      "tool": "local.self_consistency",
+      "map_over": "${steps.pairs.items}",
+      "est_items": 8,
+      "args": {
+        "design": "${item.design_file}",
+        "prediction": "${item.pred.structure_file}",
+        "chains": {
+          "binder": "B",
+          "target": "A"
+        }
+      }
+    },
+    {
+      "id": "agg",
+      "tool": "local.aggregation",
+      "map_over": "${steps.fold.items}",
+      "est_items": 8,
+      "args": {
+        "structure": "${item.structure_file}",
+        "chain": "B",
+        "method": "a3d",
+        "per_residue": false
+      }
+    },
+    {
+      "id": "scored",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.design.sequences}",
+          "iptm": "${steps.fold.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "hits",
+      "tool": "local.filter",
+      "args": {
+        "items": "${steps.scored.items}",
+        "key": "iptm",
+        "op": ">=",
+        "threshold": "${inputs.iptm_threshold}"
+      }
+    }
+  ],
+  "outputs": {
+    "sequences": "${steps.design.sequences}",
+    "motif_rmsd": "${steps.design.scores}",
+    "qc_ok": "${steps.qc.items.*.ok}",
+    "diversity_max_identity": "${steps.diversity.max_identity}",
+    "iptm": "${steps.fold.items.*.iptm}",
+    "plddt": "${steps.fold.items.*.plddt}",
+    "folding_lane": "${steps.fold.items.*.route.lane}",
+    "fold_rmsd": "${steps.consistency.items.*.binder_fit_rmsd}",
+    "pose_rmsd": "${steps.consistency.items.*.binder_rmsd}",
+    "target_rmsd": "${steps.consistency.items.*.target_rmsd}",
+    "a3d": "${steps.agg.items.*.mean_score}",
+    "hit_sequences": "${steps.hits.sequences}",
+    "hit_count": "${steps.hits.count}"
+  }
+}

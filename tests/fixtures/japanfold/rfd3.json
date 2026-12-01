@@ -1,0 +1,95 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "path": "design_0.cif",
+    "rank": 1,
+    "type": "structure",
+    "url": "/v1/jobs/b2918000a1e5eff2e19ef936421effe7/artifacts/design_0.cif"
+   },
+   {
+    "path": "design_1.cif",
+    "rank": 2,
+    "type": "structure",
+    "url": "/v1/jobs/b2918000a1e5eff2e19ef936421effe7/artifacts/design_1.cif"
+   }
+  ],
+  "created_at": "2026-11-27T21:10:54.404951+00:00",
+  "done": 1,
+  "error": null,
+  "fetched": [
+   {
+    "id": "pdb:5O45",
+    "sha256": "25ca22e457201020ff0635ff3b52088493403f087df7d86fbf6de2a8eee01d03",
+    "url": "https://files.rcsb.org/download/5O45.cif"
+   }
+  ],
+  "finished_at": "2026-11-27T21:11:18.926940+00:00",
+  "id": "b2918000a1e5eff2e19ef936421effe7",
+  "kind": "design",
+  "model": null,
+  "name": "cap-rfd3",
+  "object": "job",
+  "params": {
+   "num_designs": 2,
+   "num_timesteps": 100,
+   "seed": 42
+  },
+  "progress": 1.0,
+  "protocol": "rfd3-binder",
+  "residues": 185,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:10:54.476153+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/b2918000a1e5eff2e19ef936421effe7/archive",
+  "artifacts": [
+   {
+    "path": "design_0.cif",
+    "rank": 1,
+    "type": "structure",
+    "url": "/v1/jobs/b2918000a1e5eff2e19ef936421effe7/artifacts/design_0.cif"
+   },
+   {
+    "path": "design_1.cif",
+    "rank": 2,
+    "type": "structure",
+    "url": "/v1/jobs/b2918000a1e5eff2e19ef936421effe7/artifacts/design_1.cif"
+   }
+  ],
+  "designs": [
+   {
+    "chains_expected": 1,
+    "designed_length": 185,
+    "designed_sequence": "NAFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNAPAGNSTPGANAPEGPALSGAAGTAVGAAGIATAALAAGAAAAAGAAAAAGAGGGGGALAGACGGGGAGG",
+    "final_rank": 1,
+    "id": "design_0",
+    "motif_rmsd": 0.0,
+    "num_chains": 1,
+    "structure": "design_0.cif"
+   },
+   {
+    "chains_expected": 1,
+    "designed_length": 185,
+    "designed_sequence": "NAFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNAAGSGGAAAAGAAAASAAEALSLAQLLGAAASGQPASGLAGAVTAGGSVAAGGGGAGAGGCGAGKAAAGA",
+    "final_rank": 2,
+    "id": "design_1",
+    "motif_rmsd": 0.0,
+    "num_chains": 1,
+    "structure": "design_1.cif"
+   }
+  ],
+  "engine": "rfd3",
+  "job_id": "b2918000a1e5eff2e19ef936421effe7",
+  "kind": "design",
+  "object": "results",
+  "ready": true
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

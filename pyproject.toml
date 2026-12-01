@@ -1,0 +1,10 @@
+[project]
+name = "proteinrouter"
+version = "0.1.0"
+description = "Self-hosted workflow runner, provenance ledger, and multi-provider router for computational structural biology teams."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+package = false

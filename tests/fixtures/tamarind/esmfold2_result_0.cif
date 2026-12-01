@@ -1,0 +1,158 @@
+data_sample_0
+#
+loop_
+_atom_site.group_PDB 
+_atom_site.type_symbol 
+_atom_site.label_atom_id 
+_atom_site.label_alt_id 
+_atom_site.label_comp_id 
+_atom_site.label_asym_id 
+_atom_site.label_seq_id 
+_atom_site.pdbx_PDB_ins_code 
+_atom_site.auth_seq_id 
+_atom_site.auth_comp_id 
+_atom_site.auth_asym_id 
+_atom_site.auth_atom_id 
+_atom_site.B_iso_or_equiv 
+_atom_site.occupancy 
+_atom_site.label_entity_id 
+_atom_site.Cartn_x 
+_atom_site.Cartn_y 
+_atom_site.Cartn_z 
+_atom_site.pdbx_PDB_model_num 
+_atom_site.id 
+ATOM N N   . MET A 1  . 1  MET A N   81.10 1.0 1 6.266   7.761   10.436  1 1
+ATOM C CA  . MET A 1  . 1  MET A CA  81.10 1.0 1 6.372   6.433   11.031  1 2
+ATOM C C   . MET A 1  . 1  MET A C   81.10 1.0 1 6.890   5.451   9.992   1 3
+ATOM O O   . MET A 1  . 1  MET A O   81.10 1.0 1 6.792   5.729   8.802   1 4
+ATOM C CB  . MET A 1  . 1  MET A CB  81.10 1.0 1 5.039   5.934   11.604  1 5
+ATOM C CG  . MET A 1  . 1  MET A CG  81.10 1.0 1 3.975   5.606   10.586  1 6
+ATOM S SD  . MET A 1  . 1  MET A SD  81.10 1.0 1 2.419   5.121   11.347  1 7
+ATOM C CE  . MET A 1  . 1  MET A CE  81.10 1.0 1 1.450   4.709   9.888   1 8
+ATOM N N   . GLN A 2  . 2  GLN A N   79.49 1.0 1 7.451   4.359   10.450  1 9
+ATOM C CA  . GLN A 2  . 2  GLN A CA  79.49 1.0 1 8.050   3.368   9.577   1 10
+ATOM C C   . GLN A 2  . 2  GLN A C   79.49 1.0 1 7.158   2.128   9.492   1 11
+ATOM O O   . GLN A 2  . 2  GLN A O   79.49 1.0 1 6.654   1.669   10.511  1 12
+ATOM C CB  . GLN A 2  . 2  GLN A CB  79.49 1.0 1 9.419   2.999   10.133  1 13
+ATOM C CG  . GLN A 2  . 2  GLN A CG  79.49 1.0 1 10.210  1.993   9.322   1 14
+ATOM C CD  . GLN A 2  . 2  GLN A CD  79.49 1.0 1 11.525  1.652   9.996   1 15
+ATOM O OE1 . GLN A 2  . 2  GLN A OE1 79.49 1.0 1 11.541  1.083   11.075  1 16
+ATOM N NE2 . GLN A 2  . 2  GLN A NE2 79.49 1.0 1 12.632  2.012   9.383   1 17
+ATOM N N   . ILE A 3  . 3  ILE A N   85.42 1.0 1 6.974   1.611   8.274   1 18
+ATOM C CA  . ILE A 3  . 3  ILE A CA  85.42 1.0 1 6.265   0.342   8.077   1 19
+ATOM C C   . ILE A 3  . 3  ILE A C   85.42 1.0 1 7.080   -0.548  7.157   1 20
+ATOM O O   . ILE A 3  . 3  ILE A O   85.42 1.0 1 8.016   -0.094  6.491   1 21
+ATOM C CB  . ILE A 3  . 3  ILE A CB  85.42 1.0 1 4.850   0.544   7.500   1 22
+ATOM C CG1 . ILE A 3  . 3  ILE A CG1 85.42 1.0 1 4.906   1.176   6.101   1 23
+ATOM C CG2 . ILE A 3  . 3  ILE A CG2 85.42 1.0 1 3.992   1.379   8.456   1 24
+ATOM C CD1 . ILE A 3  . 3  ILE A CD1 85.42 1.0 1 3.577   1.188   5.374   1 25
+ATOM N N   . PHE A 4  . 4  PHE A N   83.51 1.0 1 6.711   -1.822  7.124   1 26
+ATOM C CA  . PHE A 4  . 4  PHE A CA  83.51 1.0 1 7.395   -2.808  6.302   1 27
+ATOM C C   . PHE A 4  . 4  PHE A C   83.51 1.0 1 6.447   -3.388  5.274   1 28
+ATOM O O   . PHE A 4  . 4  PHE A O   83.51 1.0 1 5.288   -3.653  5.569   1 29
+ATOM C CB  . PHE A 4  . 4  PHE A CB  83.51 1.0 1 7.953   -3.930  7.183   1 30
+ATOM C CG  . PHE A 4  . 4  PHE A CG  83.51 1.0 1 8.776   -3.443  8.345   1 31
+ATOM C CD1 . PHE A 4  . 4  PHE A CD1 83.51 1.0 1 8.238   -3.383  9.618   1 32
+ATOM C CD2 . PHE A 4  . 4  PHE A CD2 83.51 1.0 1 10.092  -3.025  8.146   1 33
+ATOM C CE1 . PHE A 4  . 4  PHE A CE1 83.51 1.0 1 8.996   -2.911  10.689  1 34
+ATOM C CE2 . PHE A 4  . 4  PHE A CE2 83.51 1.0 1 10.856  -2.559  9.208   1 35
+ATOM C CZ  . PHE A 4  . 4  PHE A CZ  83.51 1.0 1 10.309  -2.500  10.476  1 36
+ATOM N N   . VAL A 5  . 5  VAL A N   85.14 1.0 1 6.962   -3.613  4.066   1 37
+ATOM C CA  . VAL A 5  . 5  VAL A CA  85.14 1.0 1 6.198   -4.287  3.020   1 38
+ATOM C C   . VAL A 5  . 5  VAL A C   85.14 1.0 1 6.947   -5.551  2.668   1 39
+ATOM O O   . VAL A 5  . 5  VAL A O   85.14 1.0 1 8.098   -5.506  2.225   1 40
+#
+_entity.id                 1
+_entity.type               polymer
+_entity.pdbx_description   'Polymer entity 1 (protein)'
+#
+_struct_asym.id          A
+_struct_asym.entity_id   1
+#
+_entity_poly.entity_id                      1
+_entity_poly.type                           polypeptide(L)
+_entity_poly.pdbx_strand_id                 A
+_entity_poly.pdbx_seq_one_letter_code_can   MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG
+#
+loop_
+_entity_poly_seq.entity_id 
+_entity_poly_seq.num 
+_entity_poly_seq.mon_id 
+_entity_poly_seq.hetero 
+1 1  MET n
+1 2  GLN n
+1 3  ILE n
+1 4  PHE n
+1 5  VAL n
+1 6  LYS n
+1 7  THR n
+1 8  LEU n
+1 9  THR n
+1 10 GLY n
+1 11 LYS n
+1 12 THR n
+1 13 ILE n
+1 14 THR n
+1 15 LEU n
+1 16 GLU n
+1 17 VAL n
+1 18 GLU n
+1 19 PRO n
+1 20 SER n
+1 21 ASP n
+1 22 THR n
+1 23 ILE n
+1 24 GLU n
+1 25 ASN n
+1 26 VAL n
+1 27 LYS n
+1 28 ALA n
+1 29 LYS n
+1 30 ILE n
+1 31 GLN n
+1 32 ASP n
+1 33 LYS n
+1 34 GLU n
+1 35 GLY n
+1 36 ILE n
+1 37 PRO n
+1 38 PRO n
+1 39 ASP n
+1 40 GLN n
+1 41 GLN n
+1 42 ARG n
+1 43 LEU n
+1 44 ILE n
+1 45 PHE n
+1 46 ALA n
+1 47 GLY n
+1 48 LYS n
+1 49 GLN n
+1 50 LEU n
+1 51 GLU n
+1 52 ASP n
+1 53 GLY n
+1 54 ARG n
+1 55 THR n
+1 56 LEU n
+1 57 SER n
+1 58 ASP n
+1 59 TYR n
+1 60 ASN n
+1 61 ILE n
+1 62 GLN n
+1 63 LYS n
+1 64 GLU n
+1 65 SER n
+1 66 THR n
+1 67 LEU n
+1 68 HIS n
+1 69 LEU n
+1 70 VAL n
+1 71 LEU n
+1 72 ARG n
+1 73 LEU n
+1 74 ARG n
+1 75 GLY n
+1 76 GLY n
+#

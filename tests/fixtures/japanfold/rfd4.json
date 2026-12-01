@@ -1,0 +1,100 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "path": "design_0_generated.cif",
+    "rank": 2,
+    "type": "structure",
+    "url": "/v1/jobs/bf43925ad013f6cb1fcc2e86a629c8b5/artifacts/design_0_generated.cif"
+   },
+   {
+    "path": "design_1_generated.cif",
+    "rank": 1,
+    "type": "structure",
+    "url": "/v1/jobs/bf43925ad013f6cb1fcc2e86a629c8b5/artifacts/design_1_generated.cif"
+   }
+  ],
+  "created_at": "2026-11-27T21:10:27.574266+00:00",
+  "done": 1,
+  "error": null,
+  "fetched": [
+   {
+    "id": "pdb:5O45",
+    "sha256": "25ca22e457201020ff0635ff3b52088493403f087df7d86fbf6de2a8eee01d03",
+    "url": "https://files.rcsb.org/download/5O45.cif"
+   }
+  ],
+  "finished_at": "2026-11-27T21:10:48.439345+00:00",
+  "id": "bf43925ad013f6cb1fcc2e86a629c8b5",
+  "kind": "design",
+  "model": null,
+  "name": "cap-rfd4",
+  "object": "job",
+  "params": {
+   "nsteps": 60,
+   "num_designs": 2,
+   "recipe": "thinking_medium",
+   "seed": 42
+  },
+  "progress": 1.0,
+  "protocol": "rfd4-binder",
+  "residues": 189,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:10:27.771141+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/bf43925ad013f6cb1fcc2e86a629c8b5/archive",
+  "artifacts": [
+   {
+    "path": "design_0_generated.cif",
+    "rank": 2,
+    "type": "structure",
+    "url": "/v1/jobs/bf43925ad013f6cb1fcc2e86a629c8b5/artifacts/design_0_generated.cif"
+   },
+   {
+    "path": "design_1_generated.cif",
+    "rank": 1,
+    "type": "structure",
+    "url": "/v1/jobs/bf43925ad013f6cb1fcc2e86a629c8b5/artifacts/design_1_generated.cif"
+   }
+  ],
+  "designs": [
+   {
+    "chains_expected": 2,
+    "designed_length": 189,
+    "designed_sequence": "EEELAETEAEEEELEEQVTEQEEAETEVDTELTKSEAIDASFTKDDALNKLTEIKEAADENAFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNAPYAAALEHHHHHH",
+    "final_rank": 2,
+    "id": "design_0",
+    "motif_rmsd": 0.417,
+    "num_chains": 2,
+    "runtime_s": 12.5,
+    "structure": "design_0_generated.cif",
+    "tokens": 189
+   },
+   {
+    "chains_expected": 2,
+    "designed_length": 189,
+    "designed_sequence": "MKYNIFRQNDDGTWEKIAGPFSSSSAALTWLESTTLEPGHVYYVVKEDSPEKPVASYTVENAFTVTVPKDLYVVEYGSNMTIECKFPVEKQLDLAALIVYWEMEDKNIIQFVHGEEDLKVQHSSYRQRARLLKDQLSLGNAALQITDVKLQDAGVYRCMISYGGADYKRITVKVNAPYAAALEHHHHHH",
+    "final_rank": 1,
+    "id": "design_1",
+    "motif_rmsd": 0.323,
+    "num_chains": 2,
+    "runtime_s": 12.5,
+    "structure": "design_1_generated.cif",
+    "tokens": 189
+   }
+  ],
+  "engine": "rfd4",
+  "job_id": "bf43925ad013f6cb1fcc2e86a629c8b5",
+  "kind": "design",
+  "object": "results",
+  "ready": true
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

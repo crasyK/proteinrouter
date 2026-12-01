@@ -1,0 +1,109 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "native_path": "cap-boltz2_model_0.cif",
+    "path": "cap-boltz2.cif",
+    "target": "cap-boltz2",
+    "type": "structure",
+    "url": "/v1/jobs/e4fb7107ee343b7b36413ab556112174/artifacts/cap-boltz2.cif"
+   },
+   {
+    "native_path": "confidence_cap-boltz2_model_0.json",
+    "path": "confidence_cap-boltz2_model_0.json",
+    "type": "confidence",
+    "url": "/v1/jobs/e4fb7107ee343b7b36413ab556112174/artifacts/confidence_cap-boltz2_model_0.json"
+   }
+  ],
+  "created_at": "2026-11-27T21:09:55.066710+00:00",
+  "done": 1,
+  "error": null,
+  "finished_at": "2026-11-27T21:10:28.321738+00:00",
+  "id": "e4fb7107ee343b7b36413ab556112174",
+  "kind": "predict",
+  "model": "boltz2",
+  "name": "cap-boltz2",
+  "object": "job",
+  "params": {
+   "diffusion_samples": 1,
+   "fast": false,
+   "output_format": "cif",
+   "seed": 0,
+   "use_msa_server": true,
+   "write_pae": false
+  },
+  "progress": 1.0,
+  "protocol": null,
+  "residues": 116,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:09:55.073597+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/e4fb7107ee343b7b36413ab556112174/archive",
+  "artifacts": [
+   {
+    "native_path": "cap-boltz2_model_0.cif",
+    "path": "cap-boltz2.cif",
+    "target": "cap-boltz2",
+    "type": "structure",
+    "url": "/v1/jobs/e4fb7107ee343b7b36413ab556112174/artifacts/cap-boltz2.cif"
+   },
+   {
+    "native_path": "confidence_cap-boltz2_model_0.json",
+    "path": "confidence_cap-boltz2_model_0.json",
+    "type": "confidence",
+    "url": "/v1/jobs/e4fb7107ee343b7b36413ab556112174/artifacts/confidence_cap-boltz2_model_0.json"
+   }
+  ],
+  "job_id": "e4fb7107ee343b7b36413ab556112174",
+  "kind": "predict",
+  "object": "results",
+  "pae": [],
+  "ready": true,
+  "rows": [
+   {
+    "chains_ptm": {
+     "0": 0.92776,
+     "1": 0.858642
+    },
+    "complex_ipde": 7.689107,
+    "complex_iplddt": 0.762884,
+    "complex_pde": 0.823533,
+    "complex_plddt": 0.858813,
+    "confidence_score": 0.741074,
+    "id": "cap-boltz2",
+    "iptm": 0.270117,
+    "ligand_iptm": 0.0,
+    "load_s": 6.4,
+    "pair_chains_iptm": {
+     "0": {
+      "0": 0.92776,
+      "1": 0.244314
+     },
+     "1": {
+      "0": 0.270117,
+      "1": 0.858642
+     }
+    },
+    "plddt": 0.858813,
+    "protein_iptm": 0.270117,
+    "ptm": 0.699968,
+    "runtime_s": 10.0,
+    "status": "ok"
+   }
+  ],
+  "structures": {
+   "cap-boltz2": [
+    "cap-boltz2.cif"
+   ]
+  },
+  "tables": []
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

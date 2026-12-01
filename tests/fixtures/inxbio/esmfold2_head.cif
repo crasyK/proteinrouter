@@ -1,0 +1,60 @@
+data_prediction
+#
+loop_
+_atom_site.group_PDB 
+_atom_site.type_symbol 
+_atom_site.label_atom_id 
+_atom_site.label_alt_id 
+_atom_site.label_comp_id 
+_atom_site.label_asym_id 
+_atom_site.label_seq_id 
+_atom_site.pdbx_PDB_ins_code 
+_atom_site.auth_seq_id 
+_atom_site.auth_comp_id 
+_atom_site.auth_asym_id 
+_atom_site.auth_atom_id 
+_atom_site.B_iso_or_equiv 
+_atom_site.occupancy 
+_atom_site.label_entity_id 
+_atom_site.Cartn_x 
+_atom_site.Cartn_y 
+_atom_site.Cartn_z 
+_atom_site.pdbx_PDB_model_num 
+_atom_site.id 
+ATOM N N   . MET A 1  . 1  MET A N   84.37 1.0 1 9.168   7.683   8.310   1 1
+ATOM C CA  . MET A 1  . 1  MET A CA  84.37 1.0 1 8.637   8.500   7.213   1 2
+ATOM C C   . MET A 1  . 1  MET A C   84.37 1.0 1 7.152   8.207   7.006   1 3
+ATOM O O   . MET A 1  . 1  MET A O   84.37 1.0 1 6.683   7.174   7.471   1 4
+ATOM C CB  . MET A 1  . 1  MET A CB  84.37 1.0 1 9.389   8.261   5.893   1 5
+ATOM C CG  . MET A 1  . 1  MET A CG  84.37 1.0 1 9.202   6.880   5.283   1 6
+ATOM S SD  . MET A 1  . 1  MET A SD  84.37 1.0 1 10.087  6.670   3.718   1 7
+ATOM C CE  . MET A 1  . 1  MET A CE  84.37 1.0 1 9.570   4.999   3.262   1 8
+ATOM N N   . GLN A 2  . 2  GLN A N   82.67 1.0 1 6.454   9.109   6.347   1 9
+ATOM C CA  . GLN A 2  . 2  GLN A CA  82.67 1.0 1 5.032   8.898   6.040   1 10
+ATOM C C   . GLN A 2  . 2  GLN A C   82.67 1.0 1 4.838   8.515   4.587   1 11
+ATOM O O   . GLN A 2  . 2  GLN A O   82.67 1.0 1 5.479   9.086   3.700   1 12
+ATOM C CB  . GLN A 2  . 2  GLN A CB  82.67 1.0 1 4.208   10.160  6.334   1 13
+ATOM C CG  . GLN A 2  . 2  GLN A CG  82.67 1.0 1 4.092   10.487  7.812   1 14
+ATOM C CD  . GLN A 2  . 2  GLN A CD  82.67 1.0 1 3.323   11.768  8.081   1 15
+ATOM O OE1 . GLN A 2  . 2  GLN A OE1 82.67 1.0 1 2.704   12.348  7.201   1 16
+ATOM N NE2 . GLN A 2  . 2  GLN A NE2 82.67 1.0 1 3.343   12.217  9.331   1 17
+ATOM N N   . ILE A 3  . 3  ILE A N   87.83 1.0 1 3.935   7.562   4.351   1 18
+ATOM C CA  . ILE A 3  . 3  ILE A CA  87.83 1.0 1 3.454   7.237   3.010   1 19
+ATOM C C   . ILE A 3  . 3  ILE A C   87.83 1.0 1 1.935   7.260   3.023   1 20
+ATOM O O   . ILE A 3  . 3  ILE A O   87.83 1.0 1 1.299   7.223   4.083   1 21
+ATOM C CB  . ILE A 3  . 3  ILE A CB  87.83 1.0 1 3.981   5.874   2.513   1 22
+ATOM C CG1 . ILE A 3  . 3  ILE A CG1 87.83 1.0 1 3.511   4.710   3.408   1 23
+ATOM C CG2 . ILE A 3  . 3  ILE A CG2 87.83 1.0 1 5.508   5.910   2.378   1 24
+ATOM C CD1 . ILE A 3  . 3  ILE A CD1 87.83 1.0 1 3.774   3.330   2.809   1 25
+ATOM N N   . PHE A 4  . 4  PHE A N   88.07 1.0 1 1.352   7.314   1.836   1 26
+ATOM C CA  . PHE A 4  . 4  PHE A CA  88.07 1.0 1 -0.103  7.319   1.673   1 27
+ATOM C C   . PHE A 4  . 4  PHE A C   88.07 1.0 1 -0.542  6.061   0.946   1 28
+ATOM O O   . PHE A 4  . 4  PHE A O   88.07 1.0 1 0.139   5.586   0.036   1 29
+ATOM C CB  . PHE A 4  . 4  PHE A CB  88.07 1.0 1 -0.545  8.575   0.908   1 30
+ATOM C CG  . PHE A 4  . 4  PHE A CG  88.07 1.0 1 -0.049  9.864   1.526   1 31
+ATOM C CD1 . PHE A 4  . 4  PHE A CD1 88.07 1.0 1 -0.546  10.296  2.742   1 32
+ATOM C CD2 . PHE A 4  . 4  PHE A CD2 88.07 1.0 1 0.919   10.623  0.880   1 33
+ATOM C CE1 . PHE A 4  . 4  PHE A CE1 88.07 1.0 1 -0.080  11.469  3.323   1 34
+ATOM C CE2 . PHE A 4  . 4  PHE A CE2 88.07 1.0 1 1.393   11.799  1.452   1 35
+ATOM C CZ  . PHE A 4  . 4  PHE A CZ  88.07 1.0 1 0.889   12.220  2.676   1 36
+ATOM N N   . VAL A 5  . 5  VAL A N   87.98 1.0 1 -1.685  5.523   1.363   1 37

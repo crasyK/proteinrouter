@@ -1,0 +1,89 @@
+{
+ "collection": {
+  "hid": 2,
+  "history_id": "041d4841706c617d",
+  "history_content_type": "dataset_collection",
+  "visible": true,
+  "deleted": false,
+  "job_source_id": 51997,
+  "job_source_type": "Job",
+  "job_state_summary": {
+   "new": 0,
+   "resubmitted": 0,
+   "upload": 0,
+   "waiting": 0,
+   "queued": 0,
+   "running": 0,
+   "ok": 1,
+   "error": 0,
+   "failed": 0,
+   "paused": 0,
+   "deleting": 0,
+   "deleted": 0,
+   "stop": 0,
+   "stopped": 0,
+   "skipped": 0,
+   "all_jobs": 1
+  },
+  "create_time": "2026-11-27T22:42:01.065739",
+  "update_time": "2026-11-27T22:43:31.784499",
+  "id": "1502fe8032c4f175",
+  "name": "ESMFold2: all structures",
+  "collection_id": "6857b6ab4a73e850",
+  "collection_type": "list",
+  "column_definitions": null,
+  "populated": true,
+  "populated_state": "ok",
+  "populated_state_message": null,
+  "element_count": 1,
+  "elements_datatypes": [
+   "protein_structure_mmcif"
+  ],
+  "elements_deleted": 0,
+  "elements_states": {
+   "ok": 1
+  },
+  "type": "collection",
+  "model_class": "HistoryDatasetCollectionAssociation",
+  "tags": [],
+  "url": "history_content_typed?history_id=041d4841706c617d&id=1502fe8032c4f175&type=dataset_collection",
+  "contents_url": "contents_dataset_collection?hdca_id=1502fe8032c4f175&parent_id=6857b6ab4a73e850",
+  "elements": [
+   {
+    "model_class": "DatasetCollectionElement",
+    "id": "8825cb1e19b9cfc6",
+    "element_type": "hda",
+    "element_index": 0,
+    "element_identifier": "sample_000",
+    "columns": null,
+    "object": {
+     "id": "3207377f98b84141",
+     "hda_ldda": "hda",
+     "uuid": "fefe3b22-11e3-4df5-8498-55d815b957a5",
+     "hid": 9,
+     "file_ext": "protein_structure_mmcif",
+     "peek": "<table cellspacing=\"0\" cellpadding=\"3\"><tr><td>data_prediction</td></tr><tr><td>#</td></tr><tr><td>loop_</td></tr><tr><td>_atom_site.group_PDB</td></tr><tr><td>_atom_site.type_symbol</td></tr></table>",
+     "model_class": "HistoryDatasetAssociation",
+     "name": "sample_000",
+     "deleted": false,
+     "purged": false,
+     "visible": false,
+     "state": "ok",
+     "history_content_type": "dataset",
+     "file_size": 49279,
+     "create_time": "2026-11-27T22:43:31.705673",
+     "update_time": "2026-11-27T22:43:31.732835",
+     "data_type": "andromeda.datatypes.protein.ProteinStructureMMCIF",
+     "genome_build": "?",
+     "validated_state": "unknown",
+     "validated_state_message": null,
+     "misc_info": "Chemical formula:\nC378N105O117S\n--\nPeriodic:\nNo\n--\nAtoms in file:\n601",
+     "misc_blurb": "PROTEIN_STRUCTURE_MMCIF file containing 1 structure",
+     "tags": [],
+     "history_id": "041d4841706c617d"
+    }
+   }
+  ],
+  "implicit_collection_jobs_id": null
+ }
+}

@@ -1,0 +1,395 @@
+data_model
+_entry.id model
+_struct.entry_id model
+_struct.pdbx_model_details .
+_struct.pdbx_structure_determination_methodology computational
+_struct.title 'Chai-1 predicted structure'
+_audit_conform.dict_location https://raw.githubusercontent.com/ihmwg/ModelCIF/fece26d/dist/mmcif_ma.dic
+_audit_conform.dict_name mmcif_ma.dic
+_audit_conform.dict_version 1.4.9
+#
+loop_
+_audit_author.name
+_audit_author.pdbx_ordinal
+'Chai Discovery team' 1
+#
+#
+loop_
+_chem_comp.id
+_chem_comp.type
+_chem_comp.name
+_chem_comp.formula
+_chem_comp.formula_weight
+_chem_comp.ma_provenance
+ALA 'L-peptide linking' . . . 'CCD Core'
+ARG 'L-peptide linking' . . . 'CCD Core'
+ASN 'L-peptide linking' . . . 'CCD Core'
+ASP 'L-peptide linking' . . . 'CCD Core'
+GLN 'L-peptide linking' . . . 'CCD Core'
+GLU 'L-peptide linking' . . . 'CCD Core'
+GLY 'L-peptide linking' . . . 'CCD Core'
+HIS 'L-peptide linking' . . . 'CCD Core'
+ILE 'L-peptide linking' . . . 'CCD Core'
+LEU 'L-peptide linking' . . . 'CCD Core'
+LYS 'L-peptide linking' . . . 'CCD Core'
+MET 'L-peptide linking' . . . 'CCD Core'
+PHE 'L-peptide linking' . . . 'CCD Core'
+PRO 'L-peptide linking' . . . 'CCD Core'
+SER 'L-peptide linking' . . . 'CCD Core'
+THR 'L-peptide linking' . . . 'CCD Core'
+TYR 'L-peptide linking' . . . 'CCD Core'
+VAL 'L-peptide linking' . . . 'CCD Core'
+#
+#
+loop_
+_entity.id
+_entity.type
+_entity.src_method
+_entity.pdbx_description
+_entity.formula_weight
+_entity.pdbx_number_of_molecules
+_entity.details
+1 polymer man 'Entity A' . 1 .
+#
+#
+loop_
+_entity_poly.entity_id
+_entity_poly.type
+_entity_poly.nstd_linkage
+_entity_poly.nstd_monomer
+_entity_poly.pdbx_strand_id
+_entity_poly.pdbx_seq_one_letter_code
+_entity_poly.pdbx_seq_one_letter_code_can
+1 polypeptide(L) no no A
+;MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLV
+LRLRGG
+;
+
+;MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLV
+LRLRGG
+;
+
+#
+#
+loop_
+_entity_poly_seq.entity_id
+_entity_poly_seq.num
+_entity_poly_seq.mon_id
+_entity_poly_seq.hetero
+1 1 MET .
+1 2 GLN .
+1 3 ILE .
+1 4 PHE .
+1 5 VAL .
+1 6 LYS .
+1 7 THR .
+1 8 LEU .
+1 9 THR .
+1 10 GLY .
+1 11 LYS .
+1 12 THR .
+1 13 ILE .
+1 14 THR .
+1 15 LEU .
+1 16 GLU .
+1 17 VAL .
+1 18 GLU .
+1 19 PRO .
+1 20 SER .
+1 21 ASP .
+1 22 THR .
+1 23 ILE .
+1 24 GLU .
+1 25 ASN .
+1 26 VAL .
+1 27 LYS .
+1 28 ALA .
+1 29 LYS .
+1 30 ILE .
+1 31 GLN .
+1 32 ASP .
+1 33 LYS .
+1 34 GLU .
+1 35 GLY .
+1 36 ILE .
+1 37 PRO .
+1 38 PRO .
+1 39 ASP .
+1 40 GLN .
+1 41 GLN .
+1 42 ARG .
+1 43 LEU .
+1 44 ILE .
+1 45 PHE .
+1 46 ALA .
+1 47 GLY .
+1 48 LYS .
+1 49 GLN .
+1 50 LEU .
+1 51 GLU .
+1 52 ASP .
+1 53 GLY .
+1 54 ARG .
+1 55 THR .
+1 56 LEU .
+1 57 SER .
+1 58 ASP .
+1 59 TYR .
+1 60 ASN .
+1 61 ILE .
+1 62 GLN .
+1 63 LYS .
+1 64 GLU .
+1 65 SER .
+1 66 THR .
+1 67 LEU .
+1 68 HIS .
+1 69 LEU .
+1 70 VAL .
+1 71 LEU .
+1 72 ARG .
+1 73 LEU .
+1 74 ARG .
+1 75 GLY .
+1 76 GLY .
+#
+#
+loop_
+_struct_asym.id
+_struct_asym.entity_id
+_struct_asym.details
+A 1 'Chain A'
+#
+#
+loop_
+_pdbx_poly_seq_scheme.asym_id
+_pdbx_poly_seq_scheme.entity_id
+_pdbx_poly_seq_scheme.seq_id
+_pdbx_poly_seq_scheme.mon_id
+_pdbx_poly_seq_scheme.pdb_seq_num
+_pdbx_poly_seq_scheme.auth_seq_num
+_pdbx_poly_seq_scheme.pdb_mon_id
+_pdbx_poly_seq_scheme.auth_mon_id
+_pdbx_poly_seq_scheme.pdb_strand_id
+_pdbx_poly_seq_scheme.pdb_ins_code
+A 1 1 MET 1 1 MET MET A .
+A 1 2 GLN 2 2 GLN GLN A .
+A 1 3 ILE 3 3 ILE ILE A .
+A 1 4 PHE 4 4 PHE PHE A .
+A 1 5 VAL 5 5 VAL VAL A .
+A 1 6 LYS 6 6 LYS LYS A .
+A 1 7 THR 7 7 THR THR A .
+A 1 8 LEU 8 8 LEU LEU A .
+A 1 9 THR 9 9 THR THR A .
+A 1 10 GLY 10 10 GLY GLY A .
+A 1 11 LYS 11 11 LYS LYS A .
+A 1 12 THR 12 12 THR THR A .
+A 1 13 ILE 13 13 ILE ILE A .
+A 1 14 THR 14 14 THR THR A .
+A 1 15 LEU 15 15 LEU LEU A .
+A 1 16 GLU 16 16 GLU GLU A .
+A 1 17 VAL 17 17 VAL VAL A .
+A 1 18 GLU 18 18 GLU GLU A .
+A 1 19 PRO 19 19 PRO PRO A .
+A 1 20 SER 20 20 SER SER A .
+A 1 21 ASP 21 21 ASP ASP A .
+A 1 22 THR 22 22 THR THR A .
+A 1 23 ILE 23 23 ILE ILE A .
+A 1 24 GLU 24 24 GLU GLU A .
+A 1 25 ASN 25 25 ASN ASN A .
+A 1 26 VAL 26 26 VAL VAL A .
+A 1 27 LYS 27 27 LYS LYS A .
+A 1 28 ALA 28 28 ALA ALA A .
+A 1 29 LYS 29 29 LYS LYS A .
+A 1 30 ILE 30 30 ILE ILE A .
+A 1 31 GLN 31 31 GLN GLN A .
+A 1 32 ASP 32 32 ASP ASP A .
+A 1 33 LYS 33 33 LYS LYS A .
+A 1 34 GLU 34 34 GLU GLU A .
+A 1 35 GLY 35 35 GLY GLY A .
+A 1 36 ILE 36 36 ILE ILE A .
+A 1 37 PRO 37 37 PRO PRO A .
+A 1 38 PRO 38 38 PRO PRO A .
+A 1 39 ASP 39 39 ASP ASP A .
+A 1 40 GLN 40 40 GLN GLN A .
+A 1 41 GLN 41 41 GLN GLN A .
+A 1 42 ARG 42 42 ARG ARG A .
+A 1 43 LEU 43 43 LEU LEU A .
+A 1 44 ILE 44 44 ILE ILE A .
+A 1 45 PHE 45 45 PHE PHE A .
+A 1 46 ALA 46 46 ALA ALA A .
+A 1 47 GLY 47 47 GLY GLY A .
+A 1 48 LYS 48 48 LYS LYS A .
+A 1 49 GLN 49 49 GLN GLN A .
+A 1 50 LEU 50 50 LEU LEU A .
+A 1 51 GLU 51 51 GLU GLU A .
+A 1 52 ASP 52 52 ASP ASP A .
+A 1 53 GLY 53 53 GLY GLY A .
+A 1 54 ARG 54 54 ARG ARG A .
+A 1 55 THR 55 55 THR THR A .
+A 1 56 LEU 56 56 LEU LEU A .
+A 1 57 SER 57 57 SER SER A .
+A 1 58 ASP 58 58 ASP ASP A .
+A 1 59 TYR 59 59 TYR TYR A .
+A 1 60 ASN 60 60 ASN ASN A .
+A 1 61 ILE 61 61 ILE ILE A .
+A 1 62 GLN 62 62 GLN GLN A .
+A 1 63 LYS 63 63 LYS LYS A .
+A 1 64 GLU 64 64 GLU GLU A .
+A 1 65 SER 65 65 SER SER A .
+A 1 66 THR 66 66 THR THR A .
+A 1 67 LEU 67 67 LEU LEU A .
+A 1 68 HIS 68 68 HIS HIS A .
+A 1 69 LEU 69 69 LEU LEU A .
+A 1 70 VAL 70 70 VAL VAL A .
+A 1 71 LEU 71 71 LEU LEU A .
+A 1 72 ARG 72 72 ARG ARG A .
+A 1 73 LEU 73 73 LEU LEU A .
+A 1 74 ARG 74 74 ARG ARG A .
+A 1 75 GLY 75 75 GLY GLY A .
+A 1 76 GLY 76 76 GLY GLY A .
+#
+#
+loop_
+_ma_data.id
+_ma_data.name
+_ma_data.content_type
+_ma_data.content_type_other_details
+1 'Entity A' target .
+2 pred_model_1 'model coordinates' .
+#
+#
+loop_
+_ma_target_entity.entity_id
+_ma_target_entity.data_id
+_ma_target_entity.origin
+1 1 designed
+#
+#
+loop_
+_ma_target_entity_instance.asym_id
+_ma_target_entity_instance.entity_id
+_ma_target_entity_instance.details
+A 1 'Chain A'
+#
+#
+loop_
+_ma_model_list.ordinal_id
+_ma_model_list.model_name
+_ma_model_list.data_id
+_ma_model_list.model_type
+_ma_model_list.model_type_other_details
+1 pred_model_1 2 'Ab initio model' .
+#
+#
+loop_
+_ma_model_group.id
+_ma_model_group.name
+_ma_model_group.details
+1 pred .
+#
+#
+loop_
+_ma_model_group_link.group_id
+_ma_model_group_link.model_id
+1 1
+#
+#
+loop_
+_atom_site.group_PDB
+_atom_site.id
+_atom_site.type_symbol
+_atom_site.label_atom_id
+_atom_site.label_alt_id
+_atom_site.label_comp_id
+_atom_site.label_seq_id
+_atom_site.auth_seq_id
+_atom_site.pdbx_PDB_ins_code
+_atom_site.label_asym_id
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+_atom_site.occupancy
+_atom_site.label_entity_id
+_atom_site.auth_asym_id
+_atom_site.auth_comp_id
+_atom_site.B_iso_or_equiv
+_atom_site.pdbx_PDB_model_num
+ATOM 1 N N . MET 1 1 ? A 6.030 -14.281 1.318 1.000 1 A MET 95.971 1
+ATOM 2 C CA . MET 1 1 ? A 4.950 -14.471 0.347 1.000 1 A MET 96.629 1
+ATOM 3 C C . MET 1 1 ? A 4.970 -13.368 -0.691 1.000 1 A MET 97.286 1
+ATOM 4 O O . MET 1 1 ? A 5.438 -12.264 -0.457 1.000 1 A MET 96.633 1
+ATOM 5 C CB . MET 1 1 ? A 3.583 -14.519 1.031 1.000 1 A MET 94.196 1
+ATOM 6 C CG . MET 1 1 ? A 3.177 -13.221 1.683 1.000 1 A MET 93.934 1
+ATOM 7 S SD . MET 1 1 ? A 1.615 -13.376 2.555 1.000 1 A MET 93.692 1
+ATOM 8 C CE . MET 1 1 ? A 1.373 -11.720 3.138 1.000 1 A MET 87.951 1
+ATOM 9 N N . GLN 2 2 ? A 4.468 -13.665 -1.854 1.000 1 A GLN 97.450 1
+ATOM 10 C CA . GLN 2 2 ? A 4.435 -12.714 -2.964 1.000 1 A GLN 97.882 1
+ATOM 11 C C . GLN 2 2 ? A 3.139 -11.947 -2.997 1.000 1 A GLN 98.006 1
+ATOM 12 O O . GLN 2 2 ? A 2.065 -12.541 -2.862 1.000 1 A GLN 97.303 1
+ATOM 13 C CB . GLN 2 2 ? A 4.628 -13.475 -4.275 1.000 1 A GLN 97.034 1
+ATOM 14 C CG . GLN 2 2 ? A 4.634 -12.582 -5.525 1.000 1 A GLN 94.476 1
+ATOM 15 C CD . GLN 2 2 ? A 4.916 -13.404 -6.774 1.000 1 A GLN 93.236 1
+ATOM 16 O OE1 . GLN 2 2 ? A 6.055 -13.499 -7.226 1.000 1 A GLN 81.297 1
+ATOM 17 N NE2 . GLN 2 2 ? A 3.877 -13.986 -7.329 1.000 1 A GLN 80.418 1
+ATOM 18 N N . ILE 3 3 ? A 3.215 -10.637 -3.125 1.000 1 A ILE 98.170 1
+ATOM 19 C CA . ILE 3 3 ? A 2.026 -9.810 -3.322 1.000 1 A ILE 98.085 1
+ATOM 20 C C . ILE 3 3 ? A 2.307 -8.883 -4.487 1.000 1 A ILE 98.110 1
+ATOM 21 O O . ILE 3 3 ? A 3.430 -8.767 -4.979 1.000 1 A ILE 97.762 1
+ATOM 22 C CB . ILE 3 3 ? A 1.622 -9.010 -2.094 1.000 1 A ILE 97.809 1
+ATOM 23 C CG1 . ILE 3 3 ? A 2.705 -8.019 -1.706 1.000 1 A ILE 97.382 1
+ATOM 24 C CG2 . ILE 3 3 ? A 1.323 -9.949 -0.924 1.000 1 A ILE 96.717 1
+ATOM 25 C CD1 . ILE 3 3 ? A 2.218 -7.007 -0.662 1.000 1 A ILE 96.147 1
+ATOM 26 N N . PHE 4 4 ? A 1.281 -8.167 -4.915 1.000 1 A PHE 97.967 1
+ATOM 27 C CA . PHE 4 4 ? A 1.370 -7.271 -6.047 1.000 1 A PHE 97.928 1
+ATOM 28 C C . PHE 4 4 ? A 0.859 -5.901 -5.666 1.000 1 A PHE 97.786 1
+ATOM 29 O O . PHE 4 4 ? A -0.061 -5.781 -4.869 1.000 1 A PHE 97.201 1
+ATOM 30 C CB . PHE 4 4 ? A 0.561 -7.806 -7.225 1.000 1 A PHE 97.575 1
+ATOM 31 C CG . PHE 4 4 ? A 0.858 -9.242 -7.538 1.000 1 A PHE 97.436 1
+ATOM 32 C CD1 . PHE 4 4 ? A 2.010 -9.597 -8.208 1.000 1 A PHE 96.615 1
+ATOM 33 C CD2 . PHE 4 4 ? A -0.004 -10.235 -7.100 1.000 1 A PHE 96.533 1
+ATOM 34 C CE1 . PHE 4 4 ? A 2.303 -10.937 -8.473 1.000 1 A PHE 95.743 1
+ATOM 35 C CE2 . PHE 4 4 ? A 0.268 -11.568 -7.360 1.000 1 A PHE 95.356 1
+ATOM 36 C CZ . PHE 4 4 ? A 1.429 -11.926 -8.045 1.000 1 A PHE 95.588 1
+ATOM 37 N N . VAL 5 5 ? A 1.455 -4.886 -6.236 1.000 1 A VAL 98.007 1
+ATOM 38 C CA . VAL 5 5 ? A 1.006 -3.511 -6.033 1.000 1 A VAL 97.913 1
+ATOM 39 C C . VAL 5 5 ? A 0.760 -2.899 -7.405 1.000 1 A VAL 97.682 1
+ATOM 40 O O . VAL 5 5 ? A 1.669 -2.808 -8.223 1.000 1 A VAL 96.982 1
+ATOM 45 C CA . LYS 6 6 ? A -0.866 -2.021 -8.975 1.000 1 A LYS 96.863 1
+ATOM 54 C CA . THR 7 7 ? A -0.841 1.630 -10.025 1.000 1 A THR 93.304 1
+ATOM 61 C CA . LEU 8 8 ? A -3.574 3.551 -11.755 1.000 1 A LEU 87.536 1
+ATOM 69 C CA . THR 9 9 ? A -1.587 3.286 -15.023 1.000 1 A THR 88.289 1
+ATOM 76 C CA . GLY 10 10 ? A -1.807 -0.498 -14.974 1.000 1 A GLY 89.989 1
+ATOM 80 C CA . LYS 11 11 ? A 1.803 -1.108 -13.945 1.000 1 A LYS 94.416 1
+ATOM 89 C CA . THR 12 12 ? A 2.125 -3.951 -11.446 1.000 1 A THR 96.513 1
+ATOM 96 C CA . ILE 13 13 ? A 4.927 -4.112 -8.890 1.000 1 A ILE 96.086 1
+ATOM 104 C CA . THR 14 14 ? A 5.763 -7.555 -7.519 1.000 1 A THR 97.280 1
+ATOM 111 C CA . LEU 15 15 ? A 6.993 -7.667 -3.923 1.000 1 A LEU 97.637 1
+ATOM 119 C CA . GLU 16 16 ? A 8.230 -10.337 -1.572 1.000 1 A GLU 97.876 1
+ATOM 128 C CA . VAL 17 17 ? A 6.808 -9.700 1.899 1.000 1 A VAL 98.050 1
+ATOM 135 C CA . GLU 18 18 ? A 5.894 -11.390 5.151 1.000 1 A GLU 97.708 1
+ATOM 144 C CA . PRO 19 19 ? A 2.510 -11.208 6.975 1.000 1 A PRO 97.613 1
+ATOM 151 C CA . SER 20 20 ? A 4.304 -9.413 9.848 1.000 1 A SER 97.932 1
+ATOM 157 C CA . ASP 21 21 ? A 5.610 -6.632 7.600 1.000 1 A ASP 97.946 1
+ATOM 165 C CA . THR 22 22 ? A 4.166 -3.222 8.342 1.000 1 A THR 98.251 1
+ATOM 172 C CA . ILE 23 23 ? A 2.668 -1.004 5.701 1.000 1 A ILE 98.370 1
+ATOM 180 C CA . GLU 24 24 ? A 5.683 1.280 6.183 1.000 1 A GLU 98.056 1
+ATOM 189 C CA . ASN 25 25 ? A 7.967 -1.652 5.423 1.000 1 A ASN 97.846 1
+ATOM 197 C CA . VAL 26 26 ? A 6.016 -2.327 2.267 1.000 1 A VAL 98.193 1
+ATOM 204 C CA . LYS 27 27 ? A 6.365 1.303 1.217 1.000 1 A LYS 97.830 1
+ATOM 213 C CA . ALA 28 28 ? A 10.084 1.090 1.819 1.000 1 A ALA 97.883 1
+ATOM 218 C CA . LYS 29 29 ? A 10.273 -1.949 -0.460 1.000 1 A LYS 97.644 1
+ATOM 227 C CA . ILE 30 30 ? A 8.371 -0.024 -3.120 1.000 1 A ILE 97.393 1
+ATOM 235 C CA . GLN 31 31 ? A 10.882 2.802 -2.762 1.000 1 A GLN 97.193 1
+ATOM 244 C CA . ASP 32 32 ? A 13.839 0.447 -3.069 1.000 1 A ASP 97.034 1
+ATOM 252 C CA . LYS 33 33 ? A 12.389 -1.030 -6.256 1.000 1 A LYS 94.307 1
+ATOM 261 C CA . GLU 34 34 ? A 10.636 1.865 -7.933 1.000 1 A GLU 93.344 1
+ATOM 270 C CA . GLY 35 35 ? A 12.201 4.986 -6.421 1.000 1 A GLY 94.270 1
+ATOM 274 C CA . ILE 36 36 ? A 8.911 6.308 -5.051 1.000 1 A ILE 93.817 1
+ATOM 282 C CA . PRO 37 37 ? A 9.394 8.043 -1.672 1.000 1 A PRO 94.820 1
+ATOM 289 C CA . PRO 38 38 ? A 7.130 6.486 1.012 1.000 1 A PRO 94.860 1
+ATOM 296 C CA . ASP 39 39 ? A 5.540 9.829 1.862 1.000 1 A ASP 91.666 1
+ATOM 304 C CA . GLN 40 40 ? A 4.243 9.995 -1.713 1.000 1 A GLN 91.764 1
+ATOM 313 C CA . GLN 41 41 ? A 2.664 6.543 -1.475 1.000 1 A GLN 95.002 1
+ATOM 322 C CA . ARG 42 42 ? A -0.890 5.753 -0.443 1.000 1 A ARG 94.767 1
+ATOM 333 C CA . LEU 43 43 ? A -1.739 2.068 -0.423 1.000 1 A LEU 97.276 1

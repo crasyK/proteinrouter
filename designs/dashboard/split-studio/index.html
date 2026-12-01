@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProteinRouter</title>
+<style>
+  :root {
+    --paper: #f7f3ea;
+    --ink: #4a3c2e;
+    --soft: #7a6552;
+    --rule: #e4d7c6;
+    --line: #c0a07c;
+    --olive: #6a5428;
+    --select: #efe4d4;
+    --hover: #f3ecdf;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: "Avenir Next", "Segoe UI", "Liberation Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: #e7d7be; color: var(--ink); }
+
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  .studio {
+    display: flex;
+    align-items: stretch;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .rail {
+    width: 15rem;
+    flex: none;
+    border-right: 1px solid var(--rule);
+    padding: 32px 0 48px;
+  }
+
+  .mark {
+    margin: 0;
+    padding: 0 20px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .rail-label {
+    margin: 36px 0 6px;
+    padding: 0 20px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .runs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .run {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 10px 20px 11px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .run:hover { background: var(--hover); }
+  .run[aria-current="true"] { background: var(--select); }
+  .run:focus-visible { outline-offset: -2px; }
+
+  .run-name {
+    display: block;
+    font-size: 14.5px;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+  }
+
+  .hint {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--soft);
+  }
+
+  .stale-word { color: var(--olive); }
+
+  .record {
+    flex: 1;
+    min-width: 0;
+    padding: 56px 72px 96px;
+  }
+
+  .sheet { max-width: 36rem; }
+
+  .kicker {
+    margin: 0;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: var(--soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .name {
+    margin: 10px 0 0;
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .facts { margin: 40px 0 0; }
+
+  .fact {
+    display: grid;
+    grid-template-columns: 8.25rem 1fr;
+    gap: 8px 24px;
+    margin: 0;
+    padding: 14px 0;
+    border-top: 1px solid var(--rule);
+  }
+
+  .fact dt {
+    margin: 0;
+    padding-top: 3px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .fact dd {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.4;
+  }
+
+  .why {
+    display: block;
+    margin-top: 6px;
+    max-width: 36em;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--soft);
+  }
+
+  .decision {
+    margin-top: 36px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .decision h2 {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--soft);
+  }
+
+  .choice {
+    margin: 12px 0 0;
+    font-size: 22px;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.3;
+  }
+
+  .choice.none {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+
+  .reason {
+    margin: 14px 0 0;
+    max-width: 38em;
+    font-size: 16px;
+    line-height: 1.55;
+  }
+
+  .meta, .cite, .decision-stale {
+    margin: 18px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--soft);
+  }
+
+  .cite { margin-top: 4px; }
+
+  .decision-stale {
+    margin-top: 12px;
+    color: var(--olive);
+  }
+
+  @media (max-width: 860px) {
+    .record { padding: 40px 32px 80px; }
+  }
+
+  @media (max-width: 680px) {
+    .studio { flex-direction: column; }
+    .rail {
+      width: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 12px;
+    }
+    .record { padding: 32px 22px 72px; }
+    .fact { grid-template-columns: 1fr; gap: 4px; padding: 12px 0; }
+    .name { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <nav class="rail" aria-label="Runs">
+    <p class="mark">ProteinRouter</p>
+    <p class="rail-label">Runs</p>
+    <ul class="runs" id="runs"></ul>
+  </nav>
+  <main class="record" id="record" aria-live="polite"></main>
+</div>
+<script>
+(function () {
+  var STATUS = {
+    queued: "queued",
+    running: "running",
+    waiting_approval: "needs approval",
+    succeeded: "succeeded",
+    failed: "failed",
+    cancelled: "cancelled"
+  };
+
+  var RUNS = [
+    {
+      id: "r-d3a0c0000001",
+      name: "hsa-binder-validation",
+      status: "succeeded",
+      submitter: "bench",
+      stale: null,
+      decision: {
+        id: "d-7c1a04e8b290",
+        phase: "selection",
+        choice: "Advance this binder set.",
+        reason: "The public albumin benchmark passed its checks, and the diversity cutoff held. This run is the citation.",
+        author: "bench",
+        at: "18 Nov 2026",
+        stale: false,
+        ref: "run:r-d3a0c0000001",
+        contribution: "QC pass and the diversity cutoff on the public albumin benchmark."
+      }
+    },
+    {
+      id: "r-d3a0c0000002",
+      name: "hsa-site1-rfd4-cycle",
+      status: "succeeded",
+      submitter: "site",
+      stale: null,
+      decision: {
+        id: "d-2e90b11c4aa8",
+        phase: "cycle_close",
+        choice: "Close the generation cycle.",
+        reason: "The cycle finished, and nothing in the ledger marks this record stale.",
+        author: "site",
+        at: "17 Nov 2026",
+        stale: false,
+        ref: "run:r-d3a0c0000002",
+        contribution: "A finished generation cycle for the site-1 spec."
+      }
+    },
+    {
+      id: "r-d3a0c0000003",
+      name: "rfd4 vs rfd3+proteinmpnn",
+      status: "succeeded",
+      submitter: "site",
+      stale: {
+        by: "metric",
+        at: "20 Nov 2026",
+        reason: "The control arm was scored with different settings."
+      },
+      decision: {
+        id: "d-44aa18d09c31",
+        phase: "comparison",
+        choice: "Prefer the RFdiffusion 4 arm.",
+        reason: "On the shared albumin target, that arm ranked first.",
+        author: "site",
+        at: "16 Nov 2026",
+        stale: true,
+        ref: "run:r-d3a0c0000003",
+        contribution: "The arm ranking on the shared albumin target."
+      }
+    },
+    {
+      id: "r-d3a0c0000004",
+      name: "zinc site A: arms with and without Zn",
+      status: "waiting_approval",
+      submitter: "site",
+      stale: null,
+      decision: null
+    },
+    {
+      id: "r-d3a0c0000005",
+      name: "validation: calibration fails",
+      status: "failed",
+      submitter: "metric",
+      stale: null,
+      decision: null
+    },
+    {
+      id: "r-d3a0c0000006",
+      name: "ipTM looks fine, ipSAE collapsed",
+      status: "succeeded",
+      submitter: "metric",
+      stale: {
+        by: "bench",
+        at: "21 Nov 2026",
+        reason: "Superseded by a later metric check."
+      },
+      decision: {
+        id: "d-91cf03ab7e22",
+        phase: "metric_review",
+        choice: "Do not treat ipTM as sufficient.",
+        reason: "ipTM looked acceptable while ipSAE collapsed.",
+        author: "metric",
+        at: "12 Nov 2026",
+        stale: true,
+        ref: "run:r-d3a0c0000006",
+        contribution: "The disagreement between ipTM and ipSAE on this run."
+      }
+    },
+    {
+      id: "r-d3a0c0000007",
+      name: "rfd4 vs rfd3+mpnn vs bindcraft",
+      status: "running",
+      submitter: "bench",
+      stale: null,
+      decision: null
+    },
+    {
+      id: "r-d3a0c0000008",
+      name: "generation cycle: fold too long",
+      status: "failed",
+      submitter: "site",
+      stale: null,
+      decision: null
+    },
+    {
+      id: "r-d3a0c0000009",
+      name: "validation: cancelled mid-fold",
+      status: "cancelled",
+      submitter: "bench",
+      stale: null,
+      decision: null
+    }
+  ];
+
+  var runsEl = document.getElementById("runs");
+  var recordEl = document.getElementById("record");
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function statusLabel(status) {
+    return STATUS[status] || status;
+  }
+
+  function findRun(id) {
+    for (var i = 0; i < RUNS.length; i++) {
+      if (RUNS[i].id === id) return RUNS[i];
+    }
+    return RUNS[0];
+  }
+
+  function renderList(currentId) {
+    runsEl.replaceChildren();
+    RUNS.forEach(function (run) {
+      var li = document.createElement("li");
+      var button = el("button", "run");
+      button.type = "button";
+      button.dataset.id = run.id;
+      if (run.id === currentId) button.setAttribute("aria-current", "true");
+      button.append(el("span", "run-name", run.name));
+      var hint = el("span", "hint");
+      hint.append(document.createTextNode(statusLabel(run.status)));
+      if (run.stale) {
+        hint.append(el("span", "stale-word", " · stale"));
+      }
+      button.append(hint);
+      button.addEventListener("click", function () {
+        openRun(run.id, true);
+      });
+      li.append(button);
+      runsEl.append(li);
+    });
+  }
+
+  function fact(label, valueNode) {
+    var row = el("div", "fact");
+    row.append(el("dt", null, label));
+    var dd = document.createElement("dd");
+    if (typeof valueNode === "string") dd.textContent = valueNode;
+    else dd.append(valueNode);
+    row.append(dd);
+    return row;
+  }
+
+  function renderRecord(run) {
+    var sheet = el("div", "sheet");
+    var heading = el("h1", "name", run.name);
+    heading.id = "run-name";
+    sheet.append(el("p", "kicker", run.id), heading);
+
+    var facts = el("dl", "facts");
+    facts.append(fact("Status", statusLabel(run.status)));
+    facts.append(fact("Submitter", run.submitter));
+
+    var staleValue = document.createDocumentFragment();
+    if (!run.stale) {
+      staleValue.append(document.createTextNode("not stale"));
+    } else {
+      staleValue.append(el("span", "stale-word", "stale"));
+      staleValue.append(el("span", "why", "Marked by " + run.stale.by + " on " + run.stale.at + ". " + run.stale.reason));
+    }
+    facts.append(fact("Stale", staleValue));
+    sheet.append(facts);
+
+    var decision = el("section", "decision");
+    decision.append(el("h2", null, "Decision"));
+    if (!run.decision) {
+      decision.append(el("p", "choice none", "None recorded."));
+    } else {
+      var d = run.decision;
+      decision.append(el("p", "choice", d.choice));
+      decision.append(el("p", "reason", d.reason));
+      decision.append(el("p", "meta", d.id + " · " + d.phase + " · " + d.author + " · " + d.at));
+      decision.append(el("p", "cite", "Cites " + d.ref + " — " + d.contribution));
+      if (d.stale) decision.append(el("p", "decision-stale", "Stale, because it cites this run."));
+    }
+    sheet.append(decision);
+
+    recordEl.replaceChildren(sheet);
+    recordEl.setAttribute("aria-labelledby", "run-name");
+  }
+
+  function openRun(id, updateHash) {
+    var run = findRun(id);
+    renderList(run.id);
+    renderRecord(run);
+    document.title = run.name + " — ProteinRouter";
+    if (updateHash) {
+      if (history.replaceState) history.replaceState(null, "", "#" + run.id);
+      else location.hash = run.id;
+    }
+  }
+
+  runsEl.addEventListener("keydown", function (event) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    var buttons = Array.prototype.slice.call(runsEl.querySelectorAll("button.run"));
+    var index = buttons.indexOf(document.activeElement);
+    if (index < 0) return;
+    event.preventDefault();
+    var next = buttons[index + (event.key === "ArrowDown" ? 1 : -1)];
+    if (!next) return;
+    next.focus();
+    openRun(next.dataset.id, true);
+  });
+
+  var initial = (location.hash || "").replace(/^#/, "");
+  openRun(initial, false);
+})();
+</script>
+</body>
+</html>

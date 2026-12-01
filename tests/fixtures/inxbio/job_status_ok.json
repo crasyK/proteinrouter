@@ -1,0 +1,75 @@
+{
+ "job": {
+  "model_class": "Job",
+  "id": "9265b28ef07c1953",
+  "state": "ok",
+  "exit_code": 0,
+  "update_time": "2026-11-27T22:43:31.786544",
+  "create_time": "2026-11-27T22:42:01.063551",
+  "galaxy_version": "26.2",
+  "command_version": null,
+  "copied_from_job_id": null,
+  "user_id": "0000000000000000",
+  "tool_id": "andromeda_esmfold2",
+  "tool_version": "1.0.0",
+  "history_id": "041d4841706c617d",
+  "params": {
+   "note": "trimmed"
+  },
+  "inputs": {
+   "sequences": {
+    "id": "dc8066a4799cee06",
+    "src": "hda",
+    "uuid": "704f673e-ab6a-4e1f-97fe-90317b078790"
+   }
+  },
+  "outputs": {
+   "structure": {
+    "id": "2bcc6c50b2997b99",
+    "src": "hda",
+    "uuid": "d1ef5a11-8d15-4cae-867d-2101f3202156"
+   },
+   "confidence": {
+    "id": "31bf868ce2690d95",
+    "src": "hda",
+    "uuid": "45a66f3b-3467-4555-a800-6ff787052c31"
+   },
+   "summary": {
+    "id": "67545119a33c10e4",
+    "src": "hda",
+    "uuid": "9d7fc808-1e9e-49b3-b941-2cf4a241e45c"
+   },
+   "metadata": {
+    "id": "bbf32e8580644183",
+    "src": "hda",
+    "uuid": "90a67268-a57c-44ec-9373-9253955ce280"
+   },
+   "raw_outputs": {
+    "id": "ba8f7f927771da51",
+    "src": "hda",
+    "uuid": "ce9f5cb3-1aad-4cc1-91a7-3c6274c77495"
+   },
+   "__new_primary_file_structures|sample_000__": {
+    "id": "3207377f98b84141",
+    "src": "hda",
+    "uuid": "fefe3b22-11e3-4df5-8498-55d815b957a5"
+   },
+   "__new_primary_file_confidences|sample_000__": {
+    "id": "def118cb0461efcf",
+    "src": "hda",
+    "uuid": "b8ed8dee-930a-492c-bd7b-9c9b375440bc"
+   }
+  },
+  "output_collections": {
+   "structures": {
+    "id": "1502fe8032c4f175",
+    "src": "hdca"
+   },
+   "confidences": {
+    "id": "da522505f74c1459",
+    "src": "hdca"
+   }
+  }
+ },
+ "job_id": "9265b28ef07c1953"
+}

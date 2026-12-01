@@ -1,0 +1,54 @@
+{
+ "schema": "fs2-serve.nebius.ai/scientific-run-result/v2",
+ "operation_id": "op-106309660c4d7b19",
+ "model_id": "nanobodybuilder2",
+ "status": "succeeded",
+ "terminal_status": "succeeded",
+ "output_manifest": {
+  "artifact_id": "fd5421cd-5c36-542c-98da-e818a709eebf",
+  "sha256": "93b7b120578d21f9e7a11456976ff098607c264849a1956776dda71454f3aa4a",
+  "size_bytes": 675,
+  "media_type": "application/vnd.fs2.scientific-manifest+json",
+  "compression": "none"
+ },
+ "semantic_validation": {
+  "status": "passed",
+  "validator_id": "nanobodybuilder2-v1",
+  "residues": 126,
+  "structures_completed": 1
+ },
+ "native_result": {
+  "validation": {
+   "status": "passed",
+   "validator_id": "nanobodybuilder2-v1",
+   "residues": 126,
+   "structures_completed": 1
+  },
+  "files": [
+   {
+    "name": "result",
+    "semantic_type": "nanobodybuilder2-result/v1",
+    "media_type": "application/json",
+    "compression": null,
+    "file": {
+     "path": "result.json",
+     "sha256": "2c37d47b34f703614ec3ca5b866fecd54b8caaa410d6f8c84b9db50ad35c19fe",
+     "size_bytes": 1611
+    }
+   },
+   {
+    "name": "native-00000",
+    "semantic_type": "nanobodybuilder2-native-file/v1",
+    "media_type": "chemical/x-pdb",
+    "compression": null,
+    "file": {
+     "path": "native/final_model.pdb",
+     "sha256": "771f0ee931448413de08cb72744cc13e5011171aed524c61ba811611e3ba2637",
+     "size_bytes": 151940
+    }
+   }
+  ],
+  "command_seconds": 44.4266587276943,
+  "command_timing_scope": "terminal-stage-only"
+ }
+}

@@ -1,0 +1,1 @@
+{"valid":false,"error":"File \"x.pdb\" has not been uploaded. Please upload your file using the /upload endpoint.","errors":[{"rule":"file_not_uploaded","field":"pdbFile","message":"File \"x.pdb\" has not been uploaded. Please upload your file using the /upload endpoint."}],"missing_fields":[]}

@@ -1,0 +1,98 @@
+{
+ "schema": "fs2-serve.nebius.ai/scientific-run-result/v2",
+ "operation_id": "op-cca9068da0834de8",
+ "model_id": "chai1",
+ "status": "succeeded",
+ "terminal_status": "succeeded",
+ "output_manifest": {
+  "artifact_id": "9d3925d5-1855-575e-9de8-85601c067372",
+  "sha256": "69e8d341b9cca41863cb20dfdb978b8561737fcfb60e24c08d511825e7be6492",
+  "size_bytes": 1791,
+  "media_type": "application/vnd.fs2.scientific-manifest+json",
+  "compression": "none"
+ },
+ "semantic_validation": {
+  "status": "passed",
+  "validator_id": "chai1-v1",
+  "structures_completed": 1,
+  "atoms_completed": 601
+ },
+ "native_result": {
+  "validation": {
+   "status": "passed",
+   "validator_id": "chai1-v1",
+   "structures_completed": 1,
+   "atoms_completed": 601
+  },
+  "files": [
+   {
+    "name": "result",
+    "semantic_type": "chai1-result/v1",
+    "media_type": "application/json",
+    "compression": null,
+    "file": {
+     "path": "result.json",
+     "sha256": "55c1da139c217ce3e304fdc79ee3b18c98a0d7556493d484e3585336161e53df",
+     "size_bytes": 3200
+    }
+   },
+   {
+    "name": "native-00000",
+    "semantic_type": "chai1-native-file/v1",
+    "media_type": "application/octet-stream",
+    "compression": null,
+    "file": {
+     "path": "native/pae.npy",
+     "sha256": "143f3f3b4042d0de8270f1018a70b886dcfd152318db2815b989326c8f67a61e",
+     "size_bytes": 23232
+    }
+   },
+   {
+    "name": "native-00001",
+    "semantic_type": "chai1-native-file/v1",
+    "media_type": "application/octet-stream",
+    "compression": null,
+    "file": {
+     "path": "native/pde.npy",
+     "sha256": "a63aa0406c1d5c83c3a26c36c53019a8ceb0610132e8cbb17bdfe4f7462324d3",
+     "size_bytes": 23232
+    }
+   },
+   {
+    "name": "native-00002",
+    "semantic_type": "chai1-native-file/v1",
+    "media_type": "application/octet-stream",
+    "compression": null,
+    "file": {
+     "path": "native/plddt.npy",
+     "sha256": "055d3a0d1360913d87dfe50c9c87ae321de4a82d89cf629249be79fa15478269",
+     "size_bytes": 432
+    }
+   },
+   {
+    "name": "native-00003",
+    "semantic_type": "chai1-native-file/v1",
+    "media_type": "chemical/x-mmcif",
+    "compression": null,
+    "file": {
+     "path": "native/pred.model_idx_0.cif",
+     "sha256": "d8ef189e9584ef40114dcb9724c29f7e652ce3659fe280ad664dae7e3263540c",
+     "size_bytes": 52309
+    }
+   },
+   {
+    "name": "native-00004",
+    "semantic_type": "chai1-native-file/v1",
+    "media_type": "application/octet-stream",
+    "compression": null,
+    "file": {
+     "path": "native/scores.model_idx_0.npz",
+     "sha256": "02100659ed402806d46aaa4a01d1570cbaf186442de5375d072f83c619e7cc01",
+     "size_bytes": 1863
+    }
+   }
+  ],
+  "command_seconds": 87.30482032801956,
+  "command_timing_scope": "terminal-stage-only"
+ }
+}

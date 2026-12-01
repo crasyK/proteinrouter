@@ -1,0 +1,169 @@
+{
+  "spec_version": "0.1",
+  "name": "hsa-siteA-zn-arms",
+  "kind": "metal-site",
+  "description": "HSA Site A (5IJF, residues 3-385 + Zn as chain Z) with and without the zinc, with and without hotspots: four RFD4 arms of 3 designs, each refolded against HSA 1-385. The refold cannot hold the Zn (no fold_complex argument for a ligand), so a Zn/no-Zn ipTM difference is NOT evidence of metal-assisted binding. Mirrors designs/zn_signal/router_body_zn_v2.json.",
+  "budget": {
+    "usd_max": 1.0
+  },
+  "inputs": {
+    "target": {
+      "type": "string",
+      "required": true,
+      "description": "HSA residues 1-385, for the refold"
+    },
+    "zn_cif": {
+      "type": "string",
+      "required": true,
+      "description": "prepared mmCIF text: HSA chain A 3-385 + Zn as chain Z (designs/zn_signal/siteA_zn.cif)"
+    },
+    "nozn_cif": {
+      "type": "string",
+      "required": true,
+      "description": "same file without the Zn (designs/zn_signal/siteA_nozn.cif), the control"
+    },
+    "hotspots": {
+      "type": "list",
+      "default": [
+        "A64",
+        "A65",
+        "A68",
+        "A96",
+        "A100",
+        "A243"
+      ],
+      "description": "epitope residues around the Zn site, numbering of the prepared file; used by the *_hot arms only"
+    },
+    "seed": {
+      "type": "integer",
+      "default": 42,
+      "description": "RFD4 noise seed, all arms"
+    }
+  },
+  "steps": [
+    {
+      "id": "design_zn_hot",
+      "arm": "zn_hot",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${inputs.zn_cif}",
+        "contig": "70-80, /0, A3-77, 8, A86-385, /0, Z1",
+        "num_designs": 3,
+        "recipe": "medium/front_loaded",
+        "seed": "${inputs.seed}",
+        "hotspots": "${inputs.hotspots}"
+      }
+    },
+    {
+      "id": "refold_zn_hot",
+      "arm": "zn_hot",
+      "capability": "fold_complex",
+      "map_over": "${steps.design_zn_hot.sequences}",
+      "est_items": 3,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.target}",
+          "B": "${item}"
+        }
+      }
+    },
+    {
+      "id": "design_zn_free",
+      "arm": "zn_free",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${inputs.zn_cif}",
+        "contig": "70-80, /0, A3-77, 8, A86-385, /0, Z1",
+        "num_designs": 3,
+        "recipe": "medium/front_loaded",
+        "seed": "${inputs.seed}"
+      }
+    },
+    {
+      "id": "refold_zn_free",
+      "arm": "zn_free",
+      "capability": "fold_complex",
+      "map_over": "${steps.design_zn_free.sequences}",
+      "est_items": 3,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.target}",
+          "B": "${item}"
+        }
+      }
+    },
+    {
+      "id": "design_nozn_hot",
+      "arm": "nozn_hot",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${inputs.nozn_cif}",
+        "contig": "70-80, /0, A3-77, 8, A86-385",
+        "num_designs": 3,
+        "recipe": "medium/front_loaded",
+        "seed": "${inputs.seed}",
+        "hotspots": "${inputs.hotspots}"
+      }
+    },
+    {
+      "id": "refold_nozn_hot",
+      "arm": "nozn_hot",
+      "capability": "fold_complex",
+      "map_over": "${steps.design_nozn_hot.sequences}",
+      "est_items": 3,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.target}",
+          "B": "${item}"
+        }
+      }
+    },
+    {
+      "id": "design_nozn_free",
+      "arm": "nozn_free",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${inputs.nozn_cif}",
+        "contig": "70-80, /0, A3-77, 8, A86-385",
+        "num_designs": 3,
+        "recipe": "medium/front_loaded",
+        "seed": "${inputs.seed}"
+      }
+    },
+    {
+      "id": "refold_nozn_free",
+      "arm": "nozn_free",
+      "capability": "fold_complex",
+      "map_over": "${steps.design_nozn_free.sequences}",
+      "est_items": 3,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.target}",
+          "B": "${item}"
+        }
+      }
+    }
+  ],
+  "outputs": {
+    "zn_hot_sequences": "${steps.design_zn_hot.sequences}",
+    "zn_hot_design_files": "${steps.design_zn_hot.structure_files}",
+    "zn_hot_iptm": "${steps.refold_zn_hot.items.*.iptm}",
+    "zn_free_sequences": "${steps.design_zn_free.sequences}",
+    "zn_free_design_files": "${steps.design_zn_free.structure_files}",
+    "zn_free_iptm": "${steps.refold_zn_free.items.*.iptm}",
+    "nozn_hot_sequences": "${steps.design_nozn_hot.sequences}",
+    "nozn_hot_design_files": "${steps.design_nozn_hot.structure_files}",
+    "nozn_hot_iptm": "${steps.refold_nozn_hot.items.*.iptm}",
+    "nozn_free_sequences": "${steps.design_nozn_free.sequences}",
+    "nozn_free_design_files": "${steps.design_nozn_free.structure_files}",
+    "nozn_free_iptm": "${steps.refold_nozn_free.items.*.iptm}"
+  }
+}

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>ProteinRouter ledger</title>
+<style>
+  :root {
+    --paper: #090c12;
+    --ink: #e7edf5;
+    --muted: #9aabc0;
+    --faint: #7d8da3;
+    --line: #1e2733;
+    --mark: #8eb4e8;
+    --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --seam: clamp(72px, 10vw, 112px);
+  }
+
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.45 var(--sans);
+    font-feature-settings: "ss01" on;
+  }
+  ::selection { background: #243044; color: var(--ink); }
+
+  .wrap {
+    max-width: 960px;
+    margin-inline: auto;
+    padding-inline: clamp(24px, 4vw, 40px);
+  }
+
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 28px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .where {
+    margin: 0;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  .counts { margin-top: 48px; }
+  .kicker {
+    margin: 0 0 1.25rem;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  .stats {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 1.75rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+  }
+  .stat {
+    min-width: 0;
+    padding-right: 1rem;
+  }
+  .stat + .stat {
+    border-left: 1px solid var(--line);
+    padding-left: clamp(1rem, 2vw, 1.75rem);
+  }
+  .stat b {
+    display: block;
+    font-size: clamp(3.25rem, 7vw, 5.5rem);
+    font-weight: 500;
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat span {
+    display: block;
+    margin-top: 0.85rem;
+    max-width: 9.5rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .mark::before {
+    content: "";
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-right: 0.45rem;
+    background: var(--mark);
+    vertical-align: 0.05em;
+  }
+
+  .open { margin-top: var(--seam); }
+  .open h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.4vw, 1.85rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .runid {
+    margin: 0.45rem 0 0;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 0.875rem;
+  }
+
+  dl { margin: 1.75rem 0 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 9.25rem minmax(0, 1fr);
+    gap: 1.25rem 1.75rem;
+    padding-block: 1.35rem;
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    margin: 0;
+    padding-top: 0.15rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  dd { margin: 0; min-width: 0; }
+  dd p { margin: 0; }
+  .status {
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  .token {
+    margin-left: 0.55rem;
+    color: var(--faint);
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  .note {
+    margin-top: 0.35rem !important;
+    max-width: 38rem;
+    color: var(--muted);
+  }
+  .choice {
+    margin-top: 0.55rem !important;
+    max-width: 36rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+  }
+  .mono { font-family: var(--mono); font-size: 0.875rem; }
+  .cite {
+    margin-top: 0.7rem !important;
+    color: var(--faint);
+    font-size: 0.875rem;
+  }
+
+  footer {
+    margin-top: var(--seam);
+    padding-bottom: 48px;
+    border-top: 1px solid var(--line);
+  }
+  footer p {
+    margin: 1.25rem 0 0;
+    color: var(--faint);
+    font-size: 0.8125rem;
+  }
+
+  @media (max-width: 720px) {
+    .stats { grid-template-columns: 1fr 1fr; row-gap: 1.75rem; }
+    .stat + .stat { border-left: 0; padding-left: 0; }
+    .stat:nth-child(even) {
+      border-left: 1px solid var(--line);
+      padding-left: 1.25rem;
+    }
+    .stat:nth-child(n + 3) {
+      padding-top: 1.75rem;
+      border-top: 1px solid var(--line);
+    }
+    .row { grid-template-columns: 1fr; gap: 0.35rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1>ProteinRouter</h1>
+      <p class="where">Ledger</p>
+    </header>
+
+    <section class="counts" aria-labelledby="counts-title">
+      <h2 id="counts-title" class="kicker">Counts</h2>
+      <ul class="stats">
+        <li class="stat"><b>2</b><span>Running</span></li>
+        <li class="stat"><b>1</b><span class="mark">Waiting for a person</span></li>
+        <li class="stat"><b>3</b><span>Stale</span></li>
+        <li class="stat"><b>14</b><span>Decided</span></li>
+      </ul>
+    </section>
+
+    <section class="open" aria-labelledby="open-title">
+      <p class="kicker">Open run</p>
+      <h2 id="open-title">7DJN crop check</h2>
+      <p class="runid">r-a3c91e04b712</p>
+
+      <dl>
+        <div class="row">
+          <dt>Status</dt>
+          <dd>
+            <p class="status"><span class="mark">Waiting for a person</span><span class="token">waiting_approval</span></p>
+            <p class="note">Validation run. Step crop has not started.</p>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>Submitter</dt>
+          <dd><p class="mono">bench</p></dd>
+        </div>
+        <div class="row">
+          <dt>Parent fork</dt>
+          <dd>
+            <p class="mono">r-19f0c4e8aa21</p>
+            <p class="note">Fold of human serum albumin (7DJN), succeeded. Fork intent: rescore the crop against that fold.</p>
+          </dd>
+        </div>
+        <div class="row">
+          <dt>Decision</dt>
+          <dd>
+            <p><span class="mono">d-0e44b19c77a2</span><span class="token">lane_choice</span></p>
+            <p class="choice">Keep the local geometry lane.</p>
+            <p class="note">The parent run already holds a fold of human serum albumin. This fork changes only the crop, and it waits for a person before that step starts.</p>
+            <p class="cite">Cites <span class="mono">run:r-19f0c4e8aa21</span>, the parent fold.</p>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <footer>
+      <p>Static study. Sample counts, one open run.</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+ "dataset_id": "67545119a33c10e4",
+ "name": "ESMFold2: prediction summary",
+ "extension": "tabular",
+ "file_size": "461",
+ "peek": "prediction_id\telement_identifier\tseed\tsample_index\tvariant\tmode\tsequence_count\tchain_count\tresidue_count\tn_tokens\tiptm\tptm\tmean_plddt\tstructure_sha256\tcoordinate_sha256\tconfidence_sha256\nprediction\tsample_000\t37\t0\tfast\tfast\t1\t1\t76\t76\t0.0\t0.7724276185035706\t0.818607\t2bdccf1a6b3cd83c2d57c811ac0b230370474461593accf6f8b66989728ee399\t20e81ff9868b00739f6cd4a75009536e1258bb80d816354ac2b41146c1e68845\t5ac744d1319b12163d3b7b7b80657740bc98a131533091b\n",
+ "content_preview": "prediction_id\telement_identifier\tseed\tsample_index\tvariant\tmode\tsequence_count\tchain_count\tresidue_count\tn_tokens\tiptm\tptm\tmean_plddt\tstructure_sha256\tcoordinate_sha256\tconfidence_sha256\nprediction\tsample_000\t37\t0\tfast\tfast\t1\t1\t76\t76\t0.0\t0.7724276185035706\t0.818607\t2bdccf1a6b3cd83c2d57c811ac0b230370474461593accf6f8b66989728ee399\t20e81ff9868b00739f6cd4a75009536e1258bb80d816354ac2b41146c1e68845\t5ac744d1319b12163d3b7b7b80657740bc98a131533091bb7dcf61ed61e3b2de\n",
+ "truncated": false
+}

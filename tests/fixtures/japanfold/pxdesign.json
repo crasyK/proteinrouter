@@ -1,0 +1,90 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "path": "design_0.cif",
+    "rank": null,
+    "type": "structure",
+    "url": "/v1/jobs/47838ba51d86f9921c23c63fc23d049a/artifacts/design_0.cif"
+   },
+   {
+    "path": "design_1.cif",
+    "rank": null,
+    "type": "structure",
+    "url": "/v1/jobs/47838ba51d86f9921c23c63fc23d049a/artifacts/design_1.cif"
+   }
+  ],
+  "created_at": "2026-11-27T21:10:54.505419+00:00",
+  "done": 1,
+  "error": null,
+  "fetched": [
+   {
+    "id": "pdb:5O45",
+    "sha256": "25ca22e457201020ff0635ff3b52088493403f087df7d86fbf6de2a8eee01d03",
+    "url": "https://files.rcsb.org/download/5O45.cif"
+   }
+  ],
+  "finished_at": "2026-11-27T21:11:04.034876+00:00",
+  "id": "47838ba51d86f9921c23c63fc23d049a",
+  "kind": "design",
+  "model": null,
+  "name": "cap-pxdesign",
+  "object": "job",
+  "params": {
+   "n_step": 200,
+   "num_designs": 2,
+   "seed": 42
+  },
+  "progress": 1.0,
+  "protocol": "pxdesign-binder",
+  "residues": 498,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:10:54.596941+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/47838ba51d86f9921c23c63fc23d049a/archive",
+  "artifacts": [
+   {
+    "path": "design_0.cif",
+    "rank": null,
+    "type": "structure",
+    "url": "/v1/jobs/47838ba51d86f9921c23c63fc23d049a/artifacts/design_0.cif"
+   },
+   {
+    "path": "design_1.cif",
+    "rank": null,
+    "type": "structure",
+    "url": "/v1/jobs/47838ba51d86f9921c23c63fc23d049a/artifacts/design_1.cif"
+   }
+  ],
+  "designs": [
+   {
+    "binder_atoms": 241,
+    "binder_residues": 60,
+    "fit_rmsd": 0.8338924107538396,
+    "id": "design_0",
+    "structure": "design_0.cif"
+   },
+   {
+    "binder_atoms": 241,
+    "binder_residues": 60,
+    "fit_rmsd": 0.33887039546121067,
+    "id": "design_1",
+    "structure": "design_1.cif"
+   }
+  ],
+  "engine": "pxdesign",
+  "job_id": "47838ba51d86f9921c23c63fc23d049a",
+  "kind": "design",
+  "object": "results",
+  "ready": true,
+  "sequence": false
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

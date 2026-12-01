@@ -1,0 +1,124 @@
+{
+ "count": 53,
+ "names": [
+  "connect",
+  "search_tools",
+  "list_histories",
+  "get_job_status",
+  "create_history",
+  "get_history_details",
+  "get_history_contents",
+  "get_dataset_details",
+  "get_collection_details",
+  "upload_file_from_url",
+  "list_workflows",
+  "get_workflow_details",
+  "get_invocations",
+  "get_invocation_details",
+  "cancel_workflow_invocation",
+  "get_tool_panel",
+  "search_tools_by_keywords",
+  "list_history_ids",
+  "get_job_details",
+  "download_dataset",
+  "get_server_info",
+  "get_user",
+  "list_user_tools",
+  "create_user_tool",
+  "recommend_biocontainer",
+  "delete_user_tool",
+  "run_user_tool",
+  "list_file_source_templates",
+  "list_user_file_sources",
+  "search_iwc_workflows",
+  "get_iwc_workflow_details",
+  "import_workflow_from_iwc",
+  "list_pages",
+  "get_page",
+  "create_page",
+  "update_page",
+  "list_page_revisions",
+  "get_page_revision",
+  "revert_page_revision",
+  "create_workflow",
+  "get_workflow_source",
+  "invoke_workflow",
+  "run_tool",
+  "get_tool_details",
+  "get_tool_run_examples",
+  "get_tool_citations",
+  "create_bindcraft2_campaign_workflow",
+  "get_job_errors",
+  "peek_dataset_content",
+  "list_code_nodes",
+  "get_code_node",
+  "create_code_node",
+  "update_code_node"
+ ],
+ "observed": {
+  "search_tools": {
+   "description": "Search InXBio tools by substring match against name, ID, or description.\n\nRECOMMENDED WORKFLOW:\n1. Search for tools by name or keyword\n2. Pick a candidate from the results\n3. Call get_tool_details(too",
+   "properties": [
+    "api_key",
+    "query"
+   ]
+  },
+  "get_job_status": {
+   "description": "Get the status and details of an InXBio job.\n\nUse this after run_tool() or invoke_workflow() to check whether the\njob is still running, finished successfully, or failed.",
+   "properties": [
+    "api_key",
+    "job_id"
+   ]
+  },
+  "create_history": {
+   "description": "Create a new InXBio history.\n\nEach project or analysis usually deserves its own history. Pick a\ndescriptive name so the user can find it later in the UI.\n\nRECOMMENDED WORKFLOW:\n1. Create a history wit",
+   "properties": [
+    "api_key",
+    "name"
+   ]
+  },
+  "get_collection_details": {
+   "description": "Get a dataset collection's metadata and member elements.\n\nDataset collections group related datasets together (e.g. paired-end\nreads, sample lists, nested lists of pairs).",
+   "properties": [
+    "api_key",
+    "collection_id",
+    "max_elements"
+   ]
+  },
+  "upload_file_from_url": {
+   "description": "Upload a file from a URL into a history.\n\nInXBio fetches the URL on the server side as an async job. Use the\nreturned job/dataset IDs with get_job_status() to monitor progress.",
+   "properties": [
+    "api_key",
+    "dbkey",
+    "file_name",
+    "file_type",
+    "history_id",
+    "url"
+   ]
+  },
+  "download_dataset": {
+   "description": "Get a dataset's download URL plus basic metadata.\n\nReturns a signed/qualified URL the client can fetch. The dataset must be\nin `ok` state to be downloadable.",
+   "properties": [
+    "api_key",
+    "dataset_id"
+   ]
+  },
+  "run_tool": {
+   "description": "Submit a tool using validated typed parameters and an exact installed version.\n\nRead get_tool_details(io_details=True) first. Use JSON numbers/booleans,\nretain JSON-text parameters as strings, and dat",
+   "properties": [
+    "api_key",
+    "history_id",
+    "inputs",
+    "tool_id",
+    "tool_version"
+   ]
+  },
+  "peek_dataset_content": {
+   "description": "Read a bounded text preview through MCP without a separate HTTP download.\n\nUseful for summary TSV, metadata JSON and other textual scientific outputs.\nA preview is not the complete structure or a full",
+   "properties": [
+    "api_key",
+    "dataset_id"
+   ]
+  }
+ }
+}

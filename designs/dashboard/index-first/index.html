@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runs — ProteinRouter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f2ec;
+    --ink: #1c1b19;
+    --muted: #6f6a62;
+    --line: #e3dfd6;
+    --wash: #ebe7de;
+    --clay: #6b4e32;
+    --stale: #f3ebe1;
+    --rule: #8a6244;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: 16px; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    font-weight: 400;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: #e4d8c8; }
+  :focus { outline: none; }
+  :focus-visible {
+    outline: 1px solid var(--ink);
+    outline-offset: 3px;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .sheet {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 3.25rem 1.5rem 5.5rem;
+  }
+  .sheet.is-split {
+    max-width: 68rem;
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr);
+    column-gap: 4rem;
+    align-items: start;
+  }
+  .mark {
+    margin: 0 0 2.75rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .sheet.is-split .mark { grid-column: 1 / -1; margin-bottom: 2rem; }
+  h1.title {
+    margin: 0 0 0.4rem;
+    font-size: 2rem;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .lede {
+    margin: 0 0 2.25rem;
+    max-width: 26rem;
+    color: var(--muted);
+  }
+  .showing, .record-top {
+    display: flex;
+    align-items: baseline;
+    min-height: 1.25rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .showing { justify-content: space-between; }
+  .record-top {
+    justify-content: flex-end;
+    margin-bottom: 1.35rem;
+    font-size: 0.8125rem;
+  }
+  .count {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  ol.rows { list-style: none; margin: 0; padding: 0; }
+  ol.rows li { margin: 0; padding: 0; }
+  .row {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+    padding: 0.85rem 0.55rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .row:hover { background: var(--wash); }
+  .row[aria-current="true"] {
+    background: var(--wash);
+    box-shadow: inset 2px 0 0 var(--ink);
+  }
+  .row:focus-visible { outline-offset: -2px; }
+  .num {
+    padding-top: 0.28rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .row[aria-current="true"] .num { color: var(--ink); }
+  .row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+    min-width: 0;
+  }
+  .name {
+    font-weight: 500;
+    letter-spacing: -0.011em;
+  }
+  .meta { color: var(--muted); font-size: 0.8125rem; }
+  .record { min-width: 0; }
+  .text:hover { color: var(--clay); }
+  .eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.8125rem;
+  }
+  h2 {
+    margin: 0.28rem 0 0;
+    font-size: 1.625rem;
+    font-weight: 500;
+    letter-spacing: -0.022em;
+    line-height: 1.25;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: 8.25rem minmax(0, 1fr);
+    column-gap: 1rem;
+    row-gap: 0.35rem;
+    max-width: 36rem;
+    margin: 1.35rem 0 0;
+  }
+  .facts dt, .facts dd { margin: 0; }
+  .facts dt { color: var(--muted); }
+  .quiet { color: var(--muted); }
+  .stale {
+    max-width: 36rem;
+    margin: 1.75rem 0 0;
+    padding: 0.8rem 1rem 0.9rem 1rem;
+    background: var(--stale);
+    border-left: 2px solid var(--rule);
+  }
+  .stale p { margin: 0; }
+  .kicker {
+    margin-bottom: 0.2rem;
+    color: var(--clay);
+    font-size: 0.8125rem;
+  }
+  .decision {
+    max-width: 36rem;
+    margin-top: 2.25rem;
+  }
+  h3 {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .phase {
+    margin: 0.45rem 0 0;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+  .choice {
+    margin: 0.7rem 0 0;
+    font-size: 1.0625rem;
+    letter-spacing: -0.011em;
+  }
+  .reason { margin: 0.5rem 0 0; }
+  .decision-stale {
+    margin: 0.85rem 0 0;
+    color: var(--clay);
+  }
+  .note {
+    max-width: 36rem;
+    margin: 1.25rem 0 0;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 1.5rem;
+    max-width: 36rem;
+    margin-top: 1.75rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 800px) {
+    .sheet.is-split {
+      display: block;
+      max-width: 36rem;
+    }
+    .sheet.is-split .index { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<p id="live" class="sr" aria-live="polite"></p>
+<noscript>This ledger index needs JavaScript to open a run.</noscript>
+<script>
+"use strict";
+
+var STATUS = {
+  queued: "queued",
+  running: "running",
+  waiting_approval: "needs approval",
+  succeeded: "succeeded",
+  failed: "failed",
+  cancelled: "cancelled"
+};
+
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+var runs = [
+  {
+    id: "r-7djn",
+    name: "hsa-7djn-site-map",
+    status: "waiting_approval",
+    submitted_by: "a.chen",
+    parent: "r-8oi2",
+    stale: {
+      reason: "The residue window on the parent run was narrowed after this fork cited it.",
+      by: "m.okafor",
+      at: "2026-11-28T16:40:00Z"
+    },
+    decision: {
+      phase: "residue_window",
+      choice: "Keep the comparison on residues 23–41.",
+      reason: "This fork checks the public albumin structure 7DJN against the 8OI2 baseline. That window is the region the baseline treated as informative.",
+      stale: true
+    }
+  },
+  {
+    id: "r-8z8v",
+    name: "hsa-8z8v-control",
+    status: "running",
+    submitted_by: "m.okafor",
+    parent: "r-8oi2",
+    decision: null
+  },
+  {
+    id: "r-boltz",
+    name: "hsa-boltz-rescore",
+    status: "queued",
+    submitted_by: "m.okafor",
+    parent: "r-7djn",
+    decision: null
+  },
+  {
+    id: "r-8oi2",
+    name: "hsa-8oi2-baseline",
+    status: "succeeded",
+    submitted_by: "a.chen",
+    parent: null,
+    decision: {
+      phase: "baseline",
+      choice: "Accept 8OI2 as the albumin baseline.",
+      reason: "The run finished on the public structure 8OI2. Later forks cite it as their parent.",
+      stale: false
+    }
+  },
+  {
+    id: "r-1ubq",
+    name: "1ubq-rmsd",
+    status: "succeeded",
+    submitted_by: "r.ellis",
+    parent: null,
+    decision: {
+      phase: "alignment",
+      choice: "Keep the ubiquitin alignment on 1UBQ.",
+      reason: "The run is the reference alignment the ubiquitin fork is compared with.",
+      stale: false
+    }
+  },
+  {
+    id: "r-1ubqf",
+    name: "1ubq-rmsd-fork",
+    status: "failed",
+    submitted_by: "r.ellis",
+    parent: "r-1ubq",
+    decision: null
+  },
+  {
+    id: "r-panel",
+    name: "albumin-panel",
+    status: "cancelled",
+    submitted_by: "a.chen",
+    parent: null,
+    decision: {
+      phase: "panel",
+      choice: "Stop before a panel is published.",
+      reason: "The controls were not scored with the same settings, so the panel step was refused and the run was cancelled.",
+      stale: false
+    }
+  }
+];
+
+var openId = "r-7djn";
+var confirmCancel = false;
+var focusSel = null;
+
+function byId(id) {
+  for (var i = 0; i < runs.length; i++) {
+    if (runs[i].id === id) return runs[i];
+  }
+  return null;
+}
+
+function terminal(status) {
+  return status === "succeeded" || status === "failed" || status === "cancelled";
+}
+
+function formatWhen(iso) {
+  var d = new Date(iso);
+  return d.getUTCDate() + " " + MONTHS[d.getUTCMonth()] + " " + d.getUTCFullYear();
+}
+
+function el(tag, attrs, kids) {
+  var node = document.createElement(tag);
+  var key;
+  attrs = attrs || {};
+  for (key in attrs) {
+    if (!Object.prototype.hasOwnProperty.call(attrs, key)) continue;
+    if (attrs[key] == null || attrs[key] === false) continue;
+    if (key === "class") node.className = attrs[key];
+    else node.setAttribute(key, attrs[key] === true ? "" : String(attrs[key]));
+  }
+  (kids || []).forEach(function (kid) {
+    if (kid == null || kid === false) return;
+    node.append(kid);
+  });
+  return node;
+}
+
+function renderRecord(run) {
+  var article = el("article", { class: "record", "aria-labelledby": "record-title" });
+  var canApprove = run.status === "waiting_approval";
+  var canCancel = !terminal(run.status);
+  var parent = run.parent ? byId(run.parent) : null;
+  var facts = el("dl", { class: "facts" });
+  var decision = el("section", { class: "decision" });
+  var actions;
+
+  article.append(el("div", { class: "record-top" }, [
+    el("button", { type: "button", class: "text", "data-act": "close" }, ["All runs"])
+  ]));
+  article.append(el("p", { class: "eyebrow" }, [STATUS[run.status] || run.status]));
+  article.append(el("h2", { id: "record-title" }, [run.name]));
+
+  facts.append(el("dt", {}, ["Submitted by"]));
+  facts.append(el("dd", {}, [run.submitted_by]));
+  facts.append(el("dt", {}, ["Parent fork"]));
+  facts.append(el("dd", {}, [
+    parent
+      ? el("button", { type: "button", class: "text", "data-act": "open", "data-id": parent.id }, [parent.name])
+      : el("span", { class: "quiet" }, ["None"])
+  ]));
+  article.append(facts);
+
+  if (run.stale) {
+    article.append(el("aside", { class: "stale" }, [
+      el("p", { class: "kicker" }, ["Stale"]),
+      el("p", {}, [run.stale.reason + " Marked by " + run.stale.by + " on " + formatWhen(run.stale.at) + "."])
+    ]));
+  }
+
+  decision.append(el("h3", {}, ["Latest decision"]));
+  if (run.decision) {
+    decision.append(el("p", { class: "phase" }, [run.decision.phase]));
+    decision.append(el("p", { class: "choice" }, [run.decision.choice]));
+    decision.append(el("p", { class: "reason" }, [run.decision.reason]));
+    if (run.decision.stale) {
+      decision.append(el("p", { class: "decision-stale" }, ["This decision is stale."]));
+    }
+  } else {
+    decision.append(el("p", { class: "reason quiet" }, ["No decision recorded."]));
+  }
+  article.append(decision);
+
+  if (run.note) article.append(el("p", { class: "note" }, [run.note]));
+
+  if (canApprove || canCancel) {
+    actions = el("div", { class: "actions" });
+    if (confirmCancel && canCancel) {
+      actions.append(el("span", { class: "quiet" }, ["Cancel this run?"]));
+      actions.append(el("button", { type: "button", class: "text", "data-act": "cancel-yes" }, ["Cancel"]));
+      actions.append(el("button", { type: "button", class: "text", "data-act": "cancel-no" }, ["Keep"]));
+    } else {
+      if (canApprove) actions.append(el("button", { type: "button", class: "text", "data-act": "approve" }, ["Approve"]));
+      if (canCancel) actions.append(el("button", { type: "button", class: "text", "data-act": "cancel" }, ["Cancel"]));
+    }
+    article.append(actions);
+  }
+  return article;
+}
+
+function render() {
+  var root = document.getElementById("app");
+  var open = openId ? byId(openId) : null;
+  var sheet = el("div", { class: open ? "sheet is-split" : "sheet" });
+  var index = el("section", { class: "index", "aria-label": "Run index" });
+  var list = el("ol", { class: "rows" });
+
+  document.title = open ? open.name + " — ProteinRouter" : "Runs — ProteinRouter";
+
+  sheet.append(el("p", { class: "mark" }, ["ProteinRouter"]));
+  if (open) sheet.append(el("h1", { class: "sr" }, ["Runs"]));
+  else {
+    sheet.append(el("h1", { class: "title" }, ["Runs"]));
+    sheet.append(el("p", { class: "lede" }, ["Computational runs recorded on this ledger."]));
+  }
+
+  index.append(el("div", { class: "showing" }, [
+    el("span", {}, ["Showing"]),
+    el("span", { class: "count" }, [String(runs.length)])
+  ]));
+
+  runs.forEach(function (run, i) {
+    var bits = [STATUS[run.status] || run.status];
+    if (run.stale) bits.push("stale");
+    bits.push(run.submitted_by);
+    list.append(el("li", {}, [
+      el("button", {
+        type: "button",
+        class: "row",
+        "data-act": "open",
+        "data-id": run.id,
+        "aria-current": open && open.id === run.id ? "true" : false
+      }, [
+        el("span", { class: "num" }, [String(i + 1).padStart(2, "0")]),
+        el("span", { class: "row-text" }, [
+          el("span", { class: "name" }, [run.name]),
+          el("span", { class: "meta" }, [bits.join(" · ")])
+        ])
+      ])
+    ]));
+  });
+  index.append(list);
+  sheet.append(index);
+  if (open) sheet.append(renderRecord(open));
+
+  root.replaceChildren(sheet);
+  if (focusSel) {
+    var node = root.querySelector(focusSel);
+    if (node) node.focus();
+    focusSel = null;
+  }
+}
+
+document.getElementById("app").addEventListener("click", function (e) {
+  var btn = e.target.closest("[data-act]");
+  var act, id, run;
+  if (!btn) return;
+  act = btn.getAttribute("data-act");
+  id = btn.getAttribute("data-id");
+  if (act === "open") {
+    openId = id;
+    confirmCancel = false;
+    focusSel = '.row[data-id="' + id + '"]';
+  } else if (act === "close") {
+    openId = null;
+    confirmCancel = false;
+  } else if (act === "approve") {
+    run = byId(openId);
+    if (run && run.status === "waiting_approval") {
+      run.status = "running";
+      run.note = "Approved. The run is running.";
+      confirmCancel = false;
+      document.getElementById("live").textContent = run.name + " approved.";
+    }
+    focusSel = '[data-act="cancel"]';
+  } else if (act === "cancel") {
+    confirmCancel = true;
+    focusSel = '[data-act="cancel-yes"]';
+  } else if (act === "cancel-no") {
+    confirmCancel = false;
+    focusSel = '[data-act="cancel"]';
+  } else if (act === "cancel-yes") {
+    run = byId(openId);
+    if (run && !terminal(run.status)) {
+      run.status = "cancelled";
+      run.note = "Cancelled.";
+      confirmCancel = false;
+      document.getElementById("live").textContent = run.name + " cancelled.";
+    }
+    focusSel = '[data-act="close"]';
+  }
+  render();
+});
+
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && openId) {
+    openId = null;
+    confirmCancel = false;
+    render();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

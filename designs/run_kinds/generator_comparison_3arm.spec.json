@@ -1,0 +1,261 @@
+{
+  "spec_version": "0.1",
+  "name": "rfd4-vs-rfd3-vs-bindcraft",
+  "kind": "generator-comparison",
+  "description": "Three binder generators against the same HSA site, same crop, same refold, same filter. Arm rfd4: RFD4 (sequenced by the model, hotspot-steered). Arm rfd3_mpnn: RFD3 backbones, each re-sequenced by ProteinMPNN (best sequence only, because a map over structure files cannot be flattened). Arm bindcraft: BindCraft on the shared H100 (hotspot-steered, 4 accepted designs; SLOW, one GPU, jobs queue). Compare per-arm ipTM lists and hit counts.",
+  "budget": {
+    "usd_max": 1.0
+  },
+  "inputs": {
+    "hsa_sequence": {
+      "type": "string",
+      "required": true,
+      "description": "the 561 resolved residues of 7DJN chain A (designs/hsa_replication/inputs_validation_data.json). Refolds always use the FULL protein."
+    },
+    "hotspots": {
+      "type": "list",
+      "default": [
+        "A36",
+        "A38",
+        "A39",
+        "A79",
+        "A128"
+      ],
+      "description": "Site 1 steering residues in the NUMBERING OF THE CROPPED FILE (crop 192-353). Used by the rfd4 arm only: RFD3 takes no hotspot argument."
+    },
+    "binder_length": {
+      "type": "string",
+      "default": "55-78",
+      "description": "designed binder length range, both arms"
+    },
+    "seed": {
+      "type": "integer",
+      "default": 7001,
+      "description": "noise seed, both arms"
+    },
+    "iptm_threshold": {
+      "type": "number",
+      "default": 0.6,
+      "description": "ipTM cut-off of the original screen"
+    }
+  },
+  "steps": [
+    {
+      "id": "crop",
+      "tool": "local.crop_structure",
+      "args": {
+        "structure": "pdb:7DJN",
+        "chain": "A",
+        "residues": "192-353"
+      }
+    },
+    {
+      "id": "msa",
+      "capability": "msa",
+      "args": {
+        "sequence": "${inputs.hsa_sequence}"
+      }
+    },
+    {
+      "id": "design_rfd4",
+      "arm": "rfd4",
+      "tool": "japanfold.design_rfd4",
+      "args": {
+        "structure": "${steps.crop.structure_file}",
+        "contig": "${inputs.binder_length}, /0, ${steps.crop.contig}",
+        "hotspots": "${inputs.hotspots}",
+        "num_designs": 8,
+        "seed": "${inputs.seed}"
+      }
+    },
+    {
+      "id": "refold_rfd4",
+      "arm": "rfd4",
+      "capability": "fold_complex",
+      "route": "pin:nvidia.boltz2",
+      "map_over": "${steps.design_rfd4.sequences}",
+      "est_items": 8,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "msas": {
+          "A": "${steps.msa.a3m}"
+        }
+      }
+    },
+    {
+      "id": "scored_rfd4",
+      "arm": "rfd4",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.design_rfd4.sequences}",
+          "iptm": "${steps.refold_rfd4.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "hits_rfd4",
+      "arm": "rfd4",
+      "tool": "local.filter",
+      "args": {
+        "items": "${steps.scored_rfd4.items}",
+        "key": "iptm",
+        "op": ">=",
+        "threshold": "${inputs.iptm_threshold}"
+      }
+    },
+    {
+      "id": "design_rfd3",
+      "arm": "rfd3_mpnn",
+      "tool": "japanfold.design_rfd3",
+      "args": {
+        "structure": "${steps.crop.structure_file}",
+        "contig": "${steps.crop.contig},/0,${inputs.binder_length}",
+        "num_designs": 5,
+        "seed": "${inputs.seed}"
+      }
+    },
+    {
+      "id": "mpnn",
+      "arm": "rfd3_mpnn",
+      "tool": "nvidia.proteinmpnn",
+      "map_over": "${steps.design_rfd3.structure_files}",
+      "est_items": 5,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "structure": "${item}",
+        "chain": "B",
+        "num_sequences": 4,
+        "soluble": true,
+        "temperature": 0.1
+      }
+    },
+    {
+      "id": "best_seqs",
+      "arm": "rfd3_mpnn",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.mpnn.items.*.sequences.0}"
+        }
+      }
+    },
+    {
+      "id": "refold_rfd3",
+      "arm": "rfd3_mpnn",
+      "capability": "fold_complex",
+      "route": "pin:nvidia.boltz2",
+      "map_over": "${steps.best_seqs.items.*.sequence}",
+      "est_items": 5,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "msas": {
+          "A": "${steps.msa.a3m}"
+        }
+      }
+    },
+    {
+      "id": "scored_rfd3",
+      "arm": "rfd3_mpnn",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.best_seqs.items.*.sequence}",
+          "iptm": "${steps.refold_rfd3.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "hits_rfd3",
+      "arm": "rfd3_mpnn",
+      "tool": "local.filter",
+      "args": {
+        "items": "${steps.scored_rfd3.items}",
+        "key": "iptm",
+        "op": ">=",
+        "threshold": "${inputs.iptm_threshold}"
+      }
+    },
+    {
+      "id": "design_bindcraft",
+      "arm": "bindcraft",
+      "tool": "h100.bindcraft",
+      "timeout_s": 14400,
+      "args": {
+        "target": "${steps.crop.structure_file}",
+        "chain": "A",
+        "hotspots": "${inputs.hotspots}",
+        "min_length": 55,
+        "max_length": 78,
+        "n_designs": 4,
+        "max_wall_s": 14000
+      }
+    },
+    {
+      "id": "refold_bindcraft",
+      "arm": "bindcraft",
+      "capability": "fold_complex",
+      "route": "pin:nvidia.boltz2",
+      "map_over": "${steps.design_bindcraft.sequences}",
+      "est_items": 4,
+      "concurrency": 2,
+      "on_error": "continue",
+      "args": {
+        "chains": {
+          "A": "${inputs.hsa_sequence}",
+          "B": "${item}"
+        },
+        "msas": {
+          "A": "${steps.msa.a3m}"
+        }
+      }
+    },
+    {
+      "id": "scored_bindcraft",
+      "arm": "bindcraft",
+      "tool": "local.zip_fields",
+      "args": {
+        "fields": {
+          "sequence": "${steps.design_bindcraft.sequences}",
+          "iptm": "${steps.refold_bindcraft.items.*.iptm}"
+        }
+      }
+    },
+    {
+      "id": "hits_bindcraft",
+      "arm": "bindcraft",
+      "tool": "local.filter",
+      "args": {
+        "items": "${steps.scored_bindcraft.items}",
+        "key": "iptm",
+        "op": ">=",
+        "threshold": "${inputs.iptm_threshold}"
+      }
+    }
+  ],
+  "outputs": {
+    "rfd4_sequences": "${steps.design_rfd4.sequences}",
+    "rfd4_iptm": "${steps.refold_rfd4.items.*.iptm}",
+    "rfd4_hit_count": "${steps.hits_rfd4.count}",
+    "rfd4_hit_sequences": "${steps.hits_rfd4.sequences}",
+    "rfd3_mpnn_sequences": "${steps.best_seqs.items.*.sequence}",
+    "rfd3_mpnn_iptm": "${steps.refold_rfd3.items.*.iptm}",
+    "rfd3_mpnn_hit_count": "${steps.hits_rfd3.count}",
+    "rfd3_mpnn_hit_sequences": "${steps.hits_rfd3.sequences}",
+    "bindcraft_sequences": "${steps.design_bindcraft.sequences}",
+    "bindcraft_iptm": "${steps.refold_bindcraft.items.*.iptm}",
+    "bindcraft_hit_count": "${steps.hits_bindcraft.count}",
+    "bindcraft_hit_sequences": "${steps.hits_bindcraft.sequences}"
+  }
+}

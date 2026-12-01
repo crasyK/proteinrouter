@@ -1,0 +1,103 @@
+{
+  "model_id": "chai1",
+  "source_revision": "c691da74d6f348b19bc9f931abe95d66d0b88e78",
+  "model_version": "Chai-1",
+  "input_sha256": "ed1ef2caf558694cc3bd52f9c58582c3aafe6c22c0882eddd9118be3bb209f32",
+  "parameters": {
+    "fasta_file": "input.fasta",
+    "msa_directory": null,
+    "constraint_path": null,
+    "template_hits_path": null,
+    "use_esm_embeddings": true,
+    "use_msa_server": false,
+    "use_templates_server": false,
+    "recycle_msa_subsample": 0,
+    "num_trunk_recycles": 3,
+    "num_diffn_timesteps": 200,
+    "num_diffn_samples": 1,
+    "num_trunk_samples": 1,
+    "seed": null,
+    "low_memory": true,
+    "fasta_names_as_cif_chains": false,
+    "cpu_threads": 8
+  },
+  "operation": "predict",
+  "asset_sha256": {
+    "models_v2/bond_loss_input_proj.pt": "98f3b2e415d11e460a684cdbfc213ca80447308022b1953cc5326ad468948851",
+    "models_v2/confidence_head.pt": "82a4ac9f934fdd0e73870150f508cecbe010c1383234bdadcaa70d57323deb6b",
+    "models_v2/diffusion_module.pt": "bd77cf4095ad6b8a4eae7e390d01d24be1ebd819922ca3f28e8744f9945c9cad",
+    "models_v2/feature_embedding.pt": "58600fb282827ee105b4bf33845c2eb2dce2a7d2ba7582951f76c9290c66c019",
+    "models_v2/token_embedder.pt": "60cada19fd9c77d8298131a00368d162b6bc7d3c836dd36c715db04d21f7bbde",
+    "models_v2/trunk.pt": "b7a08e104455f76491088a5eeaea9bb95a08168c48969b0b892971346e51ccbc",
+    "esm/traced_sdpa_esm2_t36_3B_UR50D_fp16.pt": "074673b97e1c1ff9c3cf949294749dd446ad1c83cee50a466b4841bb4d89c27a",
+    "conformers_v1.apkl": "f2161256b565bbd84198da8b3e3d3978ae2f179f778d0995cd135c4c0c57c41f"
+  },
+  "files": {
+    "pae.npy": {
+      "size_bytes": 23232,
+      "sha256": "143f3f3b4042d0de8270f1018a70b886dcfd152318db2815b989326c8f67a61e"
+    },
+    "pde.npy": {
+      "size_bytes": 23232,
+      "sha256": "a63aa0406c1d5c83c3a26c36c53019a8ceb0610132e8cbb17bdfe4f7462324d3"
+    },
+    "plddt.npy": {
+      "size_bytes": 432,
+      "sha256": "055d3a0d1360913d87dfe50c9c87ae321de4a82d89cf629249be79fa15478269"
+    },
+    "pred.model_idx_0.cif": {
+      "size_bytes": 52309,
+      "sha256": "d8ef189e9584ef40114dcb9724c29f7e652ce3659fe280ad664dae7e3263540c"
+    },
+    "scores.model_idx_0.npz": {
+      "size_bytes": 1863,
+      "sha256": "02100659ed402806d46aaa4a01d1570cbaf186442de5375d072f83c619e7cc01"
+    }
+  },
+  "predictions": {
+    "pred.model_idx_0.cif": {
+      "atoms": 601,
+      "chains": [
+        "A"
+      ],
+      "scores": {
+        "aggregate_score": [
+          0.1780993938446045
+        ],
+        "chain_chain_clashes": [
+          [
+            [
+              0
+            ]
+          ]
+        ],
+        "has_inter_chain_clashes": [
+          false
+        ],
+        "iptm": [
+          0.0
+        ],
+        "per_chain_pair_iptm": [
+          [
+            [
+              0.8904969692230225
+            ]
+          ]
+        ],
+        "per_chain_ptm": [
+          [
+            0.8904969692230225
+          ]
+        ],
+        "ptm": [
+          0.8904969692230225
+        ]
+      }
+    }
+  },
+  "runtime_metrics": {
+    "native_command_seconds": 55.47757710935548,
+    "backend": "cuda"
+  },
+  "score_interpretation": "Native pTM, ipTM, confidence and clash ranking; not calibrated Kd."
+}

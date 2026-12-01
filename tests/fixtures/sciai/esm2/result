@@ -1,0 +1,54 @@
+{
+  "model_id": "esm2-650m",
+  "checkpoint": "facebook/esm2_t33_650M_UR50D",
+  "hf_revision": "08e4846e537177426273712802403f7ba8261b6c",
+  "weights": {
+    "special_tokens_map.json": "3aedcd4211c0d43aec4e607ff60a63255f3174ead795e997350f09a5f8cd9ee1",
+    "tokenizer_config.json": "7e9161ecdb548ec45a41cbc6b24aa4476fdd418461f491c4207baa99419a29ad",
+    "vocab.txt": "0b82cc0a7c7cf9e567b1e5892d793285b9fbae822c964ca48696f7db44598e03",
+    "README.md": "462a2f24724e19c6be0efab926315c294a863c9a9770e2c8b3d859b2d81a07de",
+    "config.json": "539095c22efc52a09d6147074ba4ca119f76a890df5901213b2b55f7d2f96b2b",
+    "model.safetensors": "a08adabb949fa67ad3c14b509d04fd60368b35007b0095e3358f81200c4f4db0"
+  },
+  "source_revision": "2b369911bb5b4b0dda914521b9475cad1656b2ac",
+  "input_sha256": "a00950ba0f32329d80e7d2a3e8c1389bcb8306137f03b11c3a7a0328ced9199e",
+  "operation": "score-sequences",
+  "parameters": {
+    "fasta_file": "seqs.fasta",
+    "variants_file": "variants.csv",
+    "strategy": "pseudo-log-likelihood",
+    "batch_size": 8,
+    "batch_tokens": 4096,
+    "context_window": null,
+    "precision": "float32"
+  },
+  "rows_completed": 2,
+  "residues_scored": 202,
+  "files": {
+    "scores.csv": {
+      "sha256": "aaba6370685ef567e0860369b392267fe4057f20bcc289c3dd39ef9a580203a9",
+      "size_bytes": 166,
+      "rows": 2,
+      "columns": [
+        "id",
+        "sequence_id",
+        "mutations",
+        "score",
+        "residues_scored",
+        "mean_score"
+      ]
+    }
+  },
+  "score_units": "natural-log probability or probability ratio; not kcal/mol or calibrated ddG",
+  "context_policy": "full-sequence",
+  "sequence_normalization": "FASTA whitespace removed and amino-acid letters uppercased; no truncation",
+  "runtime_metrics": {
+    "preparation_seconds": 9.599890163168311,
+    "model_load_seconds": 5.392088095191866,
+    "scoring_seconds": 1.7307412489317358,
+    "score_rows_per_second": 1.1555742380523135,
+    "rows_completed": 2,
+    "residues_scored": 202,
+    "forward_contexts": 202
+  }
+}

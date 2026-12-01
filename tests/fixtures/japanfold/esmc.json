@@ -1,0 +1,64 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "id": "seq0",
+    "path": "seq0.npz",
+    "type": "embedding",
+    "url": "/v1/jobs/fc8df92d51cdcb56270c1bfadc348bb2/artifacts/seq0.npz"
+   }
+  ],
+  "created_at": "2026-11-27T21:10:18.544368+00:00",
+  "done": 1,
+  "error": null,
+  "finished_at": "2026-11-27T21:10:24.973453+00:00",
+  "id": "fc8df92d51cdcb56270c1bfadc348bb2",
+  "kind": "embed",
+  "model": "esmc-300m",
+  "name": "cap-esmc",
+  "object": "job",
+  "params": {
+   "fast": false,
+   "format": "npz",
+   "pool": "mean"
+  },
+  "progress": 1.0,
+  "protocol": null,
+  "residues": 0,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:10:18.657668+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/fc8df92d51cdcb56270c1bfadc348bb2/archive",
+  "artifacts": [
+   {
+    "id": "seq0",
+    "path": "seq0.npz",
+    "type": "embedding",
+    "url": "/v1/jobs/fc8df92d51cdcb56270c1bfadc348bb2/artifacts/seq0.npz"
+   }
+  ],
+  "d_model": 960,
+  "format": "npz",
+  "job_id": "fc8df92d51cdcb56270c1bfadc348bb2",
+  "kind": "embed",
+  "model": "esmc-300m",
+  "object": "results",
+  "pool": "mean",
+  "ready": true,
+  "sequences": [
+   {
+    "file": "seq0.npz",
+    "id": "seq0",
+    "length": 76
+   }
+  ]
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

@@ -1,0 +1,98 @@
+{
+ "job": {
+  "artifacts": [
+   {
+    "path": "final_2_designs/rank1_shard-0_design.cif",
+    "rank": "1",
+    "type": "structure",
+    "url": "/v1/jobs/7a1c400d8059789a1bdb3a67c39a6b11/artifacts/final_2_designs/rank1_shard-0_design.cif"
+   },
+   {
+    "path": "final_2_designs/rank2_shard-0_design_1.cif",
+    "rank": "2",
+    "type": "structure",
+    "url": "/v1/jobs/7a1c400d8059789a1bdb3a67c39a6b11/artifacts/final_2_designs/rank2_shard-0_design_1.cif"
+   }
+  ],
+  "created_at": "2026-11-27T21:11:05.806221+00:00",
+  "done": 1,
+  "error": null,
+  "finished_at": "2026-11-27T21:12:58.129485+00:00",
+  "id": "7a1c400d8059789a1bdb3a67c39a6b11",
+  "kind": "design",
+  "model": null,
+  "name": "cap-boltzgen",
+  "object": "job",
+  "params": {
+   "budget": 10,
+   "fast": false,
+   "num_designs": 2
+  },
+  "progress": 1.0,
+  "protocol": "protein-anything",
+  "residues": 156,
+  "results_ready": true,
+  "stage": "done",
+  "started_at": "2026-11-27T21:11:05.839866+00:00",
+  "status": "succeeded",
+  "total": 1
+ },
+ "results": {
+  "archive_url": "/v1/jobs/7a1c400d8059789a1bdb3a67c39a6b11/archive",
+  "artifacts": [
+   {
+    "path": "final_2_designs/rank1_shard-0_design.cif",
+    "rank": "1",
+    "type": "structure",
+    "url": "/v1/jobs/7a1c400d8059789a1bdb3a67c39a6b11/artifacts/final_2_designs/rank1_shard-0_design.cif"
+   },
+   {
+    "path": "final_2_designs/rank2_shard-0_design_1.cif",
+    "rank": "2",
+    "type": "structure",
+    "url": "/v1/jobs/7a1c400d8059789a1bdb3a67c39a6b11/artifacts/final_2_designs/rank2_shard-0_design_1.cif"
+   }
+  ],
+  "designs": [
+   {
+    "delta_sasa_refolded": "814.17285",
+    "design_ptm": "0.73393",
+    "design_to_target_iptm": "0.12824",
+    "designed_sequence": "MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLR",
+    "file_name": "shard-0_design.cif",
+    "final_rank": "1",
+    "id": "shard-0_design",
+    "liability_num_violations": "15",
+    "min_design_to_target_pae": "16.75",
+    "num_design": "74",
+    "plip_hbonds_refolded": "4",
+    "quality_score": "1.0",
+    "structure": "final_2_designs/rank1_shard-0_design.cif"
+   },
+   {
+    "delta_sasa_refolded": "736.55029",
+    "design_ptm": "0.7002",
+    "design_to_target_iptm": "0.19378",
+    "designed_sequence": "MQITVKTLTGLTITLEVKPSDTEEEIKRKISDKEGIPPDRQRLLSFDPEKKEATLELDLPEI",
+    "file_name": "shard-0_design_1.cif",
+    "final_rank": "2",
+    "id": "shard-0_design_1",
+    "liability_num_violations": "12",
+    "min_design_to_target_pae": "12.4375",
+    "num_design": "62",
+    "plip_hbonds_refolded": "4",
+    "quality_score": "0.0",
+    "structure": "final_2_designs/rank2_shard-0_design_1.cif"
+   }
+  ],
+  "engine": "boltzgen",
+  "job_id": "7a1c400d8059789a1bdb3a67c39a6b11",
+  "kind": "design",
+  "object": "results",
+  "ready": true
+ },
+ "usage": {
+  "amount": 0.0026,
+  "billable_s": 36.1
+ }
+}

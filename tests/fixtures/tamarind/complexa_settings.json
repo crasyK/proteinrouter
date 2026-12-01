@@ -1,0 +1,21 @@
+{
+    "samplesPerJob": 1,
+    "bestOfNReplicas": 1,
+    "samplingSteps": 200,
+    "task": "protein-binder",
+    "pdbFile": "<account>/jb-proteinacomplexa-636691337db8e140a182-pdbFile.pdb",
+    "targetChains": [
+        "B"
+    ],
+    "numDesigns": 1,
+    "binderLengthRange": "60,80",
+    "_binderLengthMin": 60,
+    "_binderLengthMax": 80,
+    "claude_inference_optimization": "off",
+    "searchAlgorithm": "best-of-n",
+    "guidanceWeight": 1,
+    "noiseScale": 0.1,
+    "dedupSequences": true,
+    "submit_method": "api",
+    "type": "proteina-complexa"
+}

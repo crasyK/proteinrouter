@@ -1,0 +1,1 @@
+{"valid":true,"normalized":{"sequence":"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG","inputFormat":"sequence","modifications":[],"bonds":[],"model":"esmfold2","useMSA":true,"msaMaxDepth":1024,"numSeeds":1,"numSamples":1,"outputType":"pdb","saveRawTensors":false,"claude_inference_optimization":"off","n_gpu":1},"job_name":"probe-e2"}
