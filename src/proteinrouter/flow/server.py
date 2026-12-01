@@ -29,6 +29,13 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     POST /catalog/gaps             body {wanted_capability, why_existing_tools_failed, fallback_used_run_id?}
     POST /panels                   name a candidate set as the official panel; refused when controls do not match
     GET  /panels/<id>              one official panel
+    POST /campaigns/<slug>/calibration-sets   body {id, positives, negatives, settings}; refused if controls or settings are omitted
+    GET  /campaigns/<slug>/calibration-sets/<id>
+    POST /campaigns/<slug>/rules   next version of the gate rules
+    POST /campaigns/<slug>/select  immutable panel snapshot; refused when the cited controls are missing or were scored differently
+    GET  /campaigns/<slug>/panels/v<N>        that snapshot, including the diff against the previous version
+    POST /aliases                  body {sequence or candidate_id, namespace, label}
+    GET  /aliases/resolve          ?namespace=&label= returns the canonical candidate_id and its alias history
 
 Tokens come from FLOW_API_TOKEN and FLOW_API_TOKENS (comma separated, each either
 `token` or `name:token`; a named token marks its runs `submitted_by: name`). The
@@ -61,6 +68,7 @@ from proteinrouter.flow import skillgen
 from proteinrouter.flow import spec as specmod
 from proteinrouter.flow.catalog import Catalog
 from proteinrouter.flow.decisions import DecisionRejected
+from proteinrouter.flow.campaign import CampaignRefused
 from proteinrouter.flow.provenance import PanelRefused
 from proteinrouter.flow.external import register_external
 from proteinrouter.flow.mcp import McpApp
@@ -147,10 +155,18 @@ ROUTES = {
     "delete": (False, ("POST",)),
     "search": (False, ("GET",)),
     "gaps": (False, ("POST",)),
+    "calibration_sets": (False, ("POST",)),
+    "calibration_set": (False, ("GET",)),
+    "campaign_rules": (False, ("POST",)),
+    "campaign_select": (False, ("POST",)),
+    "campaign_panel": (False, ("GET",)),
+    "aliases": (False, ("POST",)),
+    "alias_resolve": (False, ("GET",)),
 }
 _TOP = {
     "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
     "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search", "digitalis.ttf": "font",
+    "aliases": "aliases",
 }
 _RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
 
@@ -168,6 +184,21 @@ def _route(segs: list[str]):
         return "panel", [segs[1]]
     if n == 2 and segs == ["catalog", "gaps"]:
         return "gaps", []
+    if segs[0] == "aliases" and n == 2 and segs[1] == "resolve":
+        return "alias_resolve", []
+    if segs[0] == "campaigns" and n >= 3:
+        slug = segs[1]
+        if n == 3 and segs[2] == "calibration-sets":
+            return "calibration_sets", [slug]
+        if n == 4 and segs[2] == "calibration-sets":
+            return "calibration_set", [slug, segs[3]]
+        if n == 3 and segs[2] == "rules":
+            return "campaign_rules", [slug]
+        if n == 3 and segs[2] == "select":
+            return "campaign_select", [slug]
+        if n == 4 and segs[2] == "panels":
+            return "campaign_panel", [slug, segs[3]]
+        return None
     if not segs or segs[0] != "runs":
         return None
     if n == 2 and segs[1] == "external":
@@ -1073,6 +1104,57 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
 
         def r_panel(self, panel_id):
             self._send(200, store.panel(panel_id))
+
+        def _campaign_refused(self, exc: CampaignRefused):
+            return self._send(422, {"ok": False, "errors": exc.errors})
+
+        def r_calibration_sets(self, slug, body=None):
+            if not isinstance(body, dict):
+                raise _HttpError(400, "body must be a JSON object")
+            try:
+                record = store.create_calibration_set(slug, body, self._owner)
+            except CampaignRefused as exc:
+                return self._campaign_refused(exc)
+            self._send(201, {"id": record["id"], "url": f"/campaigns/{slug}/calibration-sets/{record['id']}"})
+
+        def r_calibration_set(self, slug, set_id):
+            self._send(200, store.calibration_set(slug, set_id))
+
+        def r_campaign_rules(self, slug, body=None):
+            if not isinstance(body, dict):
+                raise _HttpError(400, "body must be a JSON object")
+            try:
+                record = store.create_panel_rule(slug, body, self._owner)
+            except CampaignRefused as exc:
+                return self._campaign_refused(exc)
+            self._send(201, {"version": record["version"], "url": f"/campaigns/{slug}/rules/v{record['version']}"})
+
+        def r_campaign_select(self, slug, body=None):
+            if not isinstance(body, dict):
+                raise _HttpError(400, "body must be a JSON object")
+            try:
+                record = store.select_campaign_panel(slug, body, self._owner)
+            except CampaignRefused as exc:
+                return self._campaign_refused(exc)
+            self._send(201, {"version": record["version"], "url": f"/campaigns/{slug}/panels/v{record['version']}"})
+
+        def r_campaign_panel(self, slug, version):
+            self._send(200, store.campaign_panel(slug, version))
+
+        def r_aliases(self, body=None):
+            if not isinstance(body, dict):
+                raise _HttpError(400, "body must be a JSON object")
+            try:
+                record = store.add_alias(body, self._owner)
+            except CampaignRefused as exc:
+                return self._campaign_refused(exc)
+            self._send(201, record)
+
+        def r_alias_resolve(self):
+            query = self._query()
+            if not query.get("namespace") or not query.get("label"):
+                raise _HttpError(400, "namespace and label are required")
+            self._send(200, store.resolve_alias(query["namespace"], query["label"]))
 
         def r_search(self):
             q = self._query()

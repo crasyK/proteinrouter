@@ -273,6 +273,79 @@ class SubstrateIndex:
                     found.append({"ref": f"dec:{decision_id}", "title": title, "kind": "decision"})
         return found[: max(1, min(limit, 8))]
 
+    def _ensure_alias_table(self) -> None:
+        self._db.execute(
+            """CREATE TABLE IF NOT EXISTS aliases (
+                namespace TEXT NOT NULL,
+                label TEXT NOT NULL,
+                candidate_id TEXT NOT NULL,
+                PRIMARY KEY (namespace, label)
+            )"""
+        )
+        self._db.execute("CREATE INDEX IF NOT EXISTS aliases_by_candidate ON aliases(candidate_id)")
+        self._db.commit()
+
+    def remember_alias(self, candidate_id: str, namespace: str, label: str) -> None:
+        """Record a display label for a candidate_id. The same label cannot move to another id."""
+        self._ensure_alias_table()
+        with self._db:
+            row = self._db.execute(
+                "SELECT candidate_id FROM aliases WHERE namespace = ? AND label = ?",
+                (namespace, label),
+            ).fetchone()
+            if row is not None:
+                if row[0] != candidate_id:
+                    raise ValueError(f"label {label!r} in namespace {namespace!r} already names {row[0]}")
+                return
+            self._db.execute(
+                "INSERT INTO aliases (namespace, label, candidate_id) VALUES (?,?,?)",
+                (namespace, label, candidate_id),
+            )
+
+    def alias_candidate(self, namespace: str, label: str) -> str | None:
+        """The candidate_id a display label currently names."""
+        self._ensure_alias_table()
+        row = self._db.execute(
+            "SELECT candidate_id FROM aliases WHERE namespace = ? AND label = ?",
+            (namespace, label),
+        ).fetchone()
+        self._db.commit()
+        return None if row is None else row[0]
+
+    def aliases_for(self, candidate_id: str) -> list[dict[str, str]]:
+        """Labels for one candidate. The join key is candidate_id."""
+        self._ensure_alias_table()
+        rows = self._db.execute(
+            "SELECT namespace, label FROM aliases WHERE candidate_id = ? ORDER BY namespace, label",
+            (candidate_id,),
+        ).fetchall()
+        self._db.commit()
+        return [{"candidate_id": candidate_id, "namespace": row[0], "label": row[1]} for row in rows]
+
+    def load_aliases(self, root: Path) -> None:
+        """Rebuild alias rows from runs/_aliases. The JSON files stay the source of truth."""
+        import json
+
+        self._ensure_alias_table()
+        with self._db:
+            self._db.execute("DELETE FROM aliases")
+        directory = Path(root) / "_aliases"
+        if not directory.is_dir():
+            return
+        for path in sorted(directory.glob("seq_*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(record, dict) or record.get("candidate_id") != path.stem:
+                continue
+            for alias in record.get("aliases") or []:
+                if not isinstance(alias, dict):
+                    continue
+                namespace, label = alias.get("namespace"), alias.get("label")
+                if isinstance(namespace, str) and isinstance(label, str):
+                    self.remember_alias(path.stem, namespace, label)
+
 
 def reindex(root: Path) -> int:
     """Rebuild the index from state.json and decision files. Returns how many runs were read."""
@@ -298,4 +371,5 @@ def reindex(root: Path) -> int:
             count += 1
     for record in iter_records(root):
         index.upsert_decision(record)
+    index.load_aliases(root)
     return count
