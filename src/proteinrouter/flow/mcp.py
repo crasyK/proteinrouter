@@ -168,8 +168,8 @@ class McpApp:
             return err
         assert query is not None
         kind = args.get("kind", None)
-        if kind is not None and kind not in ("run", "decision"):
-            return _errors("kind must be run or decision")
+        if kind is not None and kind not in ("run", "decision", "candidate", "calibration"):
+            return _errors("kind must be run, decision, candidate, or calibration")
         limit = args.get("limit", SEARCH_LIMIT)
         if limit is None:
             limit = SEARCH_LIMIT
@@ -550,7 +550,7 @@ def _tool_defs() -> list[dict[str, Any]]:
         {
             "name": "substrate_search",
             "description": (
-                "Case-insensitive search of run names and decision choice, reason, and phase. "
+                "Citation-weighted search of runs, decisions, candidates, and calibration sets. "
                 "Returns at most 8 {ref, title, kind} rows.\n"
                 "Use when: you are about to start a run or a script and need what the ledger already holds.\n"
                 "Do not use when: you already have a ref and need the record itself."
@@ -559,7 +559,7 @@ def _tool_defs() -> list[dict[str, Any]]:
                 "type": "object",
                 "properties": {
                     "query": {"type": "string"},
-                    "kind": {"type": "string", "enum": ["run", "decision"]},
+                    "kind": {"type": "string", "enum": ["run", "decision", "candidate", "calibration"]},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 8, "default": 8},
                 },
                 "required": ["query"],

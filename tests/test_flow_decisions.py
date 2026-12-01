@@ -86,11 +86,13 @@ class DecisionTest(unittest.TestCase):
     def test_a_decision_is_stored_and_a_stale_run_cannot_be_cited(self):
         run_id = self._run("same")
         other = self._run("same")
+        independent = self._run("different")
         record = self.store.publish_decision(
             self._body(run_id, citations=[{"ref": f"step:{run_id}/a", "contribution": "the note this step wrote"}]),
             "ada",
         )
-        untouched = self.store.publish_decision(self._body(other), "ada")
+        shared = self.store.publish_decision(self._body(other), "ada")
+        kept = self.store.publish_decision(self._body(independent), "ada")
         self.assertEqual(record["author"], "ada")
         self.assertFalse(record["stale"])
         saved = json.loads((Path(self.tmp.name) / "_decisions" / f"{record['id']}.json").read_text())
@@ -99,15 +101,22 @@ class DecisionTest(unittest.TestCase):
         note = self.store.path(run_id) / "steps" / "a" / "note.txt"
         report = self.store.invalidate(run_id, {"reason": "the sample was paired wrong"}, "ada")
         self.assertEqual(note.read_text(), "same")
+        self.assertEqual((self.store.path(other) / "steps" / "a" / "note.txt").read_text(), "same")
         self.assertEqual(report["actor"], "ada")
         self.assertEqual(report["status"], "succeeded")
         self.assertEqual(self.store.state(run_id)["status"], "succeeded")
         self.assertTrue(self.store.state(run_id)["stale"])
         self.assertEqual(self.store.state(run_id)["stale_by"], "ada")
         self.assertEqual([row["run_id"] for row in report["shares"]], [other])
-        self.assertEqual(report["decisions"], [{"id": record["id"], "stale": True}])
+        self.assertEqual(report["stale_runs"], [other])
+        self.assertEqual(report["decisions"], [{"id": record["id"], "stale": True}, {"id": shared["id"], "stale": True}])
         self.assertTrue(self.store.decision(record["id"])["stale"])
-        self.assertFalse(self.store.decision(untouched["id"])["stale"])
+        self.assertTrue(self.store.decision(shared["id"])["stale"])
+        self.assertEqual(self.store.decision(shared["id"])["stale_because"], other)
+        self.assertFalse(self.store.decision(kept["id"])["stale"])
+        self.assertFalse(self.store.state(independent).get("stale"))
+        self.assertEqual(self.store.state(other)["stale_because"], run_id)
+        self.assertEqual(self.store.state(other)["stale_by"], "ada")
         self.assertEqual(self.store.index.run(run_id)["stale_by"], "ada")
 
         with self.assertRaises(DecisionRejected) as caught:
@@ -116,11 +125,13 @@ class DecisionTest(unittest.TestCase):
 
         db = Path(self.tmp.name) / "_index" / "substrate.db"
         self.store.index.clear()
-        self.assertEqual(reindex(Path(self.tmp.name)), 2)
+        self.assertEqual(reindex(Path(self.tmp.name)), 3)
         rebuilt = SubstrateIndex(db)
         self.assertEqual(rebuilt.citing(run_id), [record["id"]])
         self.assertTrue(rebuilt.run(run_id)["stale"])
-        self.assertFalse(rebuilt.run(other)["stale"])
+        self.assertTrue(rebuilt.run(other)["stale"])
+        self.assertEqual(rebuilt.run(other)["stale_because"], run_id)
+        self.assertFalse(rebuilt.run(independent)["stale"])
 
 
 class DecisionHttpTest(unittest.TestCase):
@@ -172,5 +183,6 @@ class DecisionHttpTest(unittest.TestCase):
         code, report = call("POST", f"/runs/{run_id}/invalidate", {"reason": "wrong sample"})
         self.assertEqual(code, 200)
         self.assertEqual(report["actor"], "ada")
+        self.assertEqual(report["stale_runs"], [])
         self.assertTrue(report["decisions"][0]["stale"])
         self.assertEqual((store.path(run_id) / "steps" / "a" / "note.txt").read_text(), "kept")

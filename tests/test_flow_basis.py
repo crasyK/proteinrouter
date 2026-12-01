@@ -148,6 +148,7 @@ class ReindexBasisTest(unittest.TestCase):
     def test_reindex_keeps_a_stale_run_and_the_decision_that_cites_it(self):
         first = self._run("same")
         second = self._run("same")
+        independent = self._run("other")
         record = self.store.publish_decision(
             {
                 "phase": "choice",
@@ -161,13 +162,17 @@ class ReindexBasisTest(unittest.TestCase):
         self.store.invalidate(first, {"reason": "the sample was paired wrong"}, "ada")
         self.assertTrue(self.store.decision(record["id"])["stale"])
         root = Path(self.tmp.name)
-        self.assertEqual(reindex(root), 2)
+        self.assertEqual(reindex(root), 3)
         rebuilt = SubstrateIndex(root / "_index" / "substrate.db")
         row = rebuilt.run(first)
         self.assertTrue(row["stale"])
         self.assertEqual(row["stale_by"], "ada")
         self.assertEqual(rebuilt.citing(first), [record["id"]])
-        self.assertFalse(rebuilt.run(second)["stale"])
+        shared = rebuilt.run(second)
+        self.assertTrue(shared["stale"])
+        self.assertEqual(shared["stale_because"], first)
+        self.assertEqual(shared["stale_by"], "ada")
+        self.assertFalse(rebuilt.run(independent)["stale"])
 
 
 if __name__ == "__main__":

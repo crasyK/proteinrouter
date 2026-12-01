@@ -145,7 +145,11 @@ def _stale_marker(run_dir: Path) -> dict | None:
     reason, by, at = raw.get("reason"), raw.get("by"), raw.get("at")
     if not isinstance(reason, str) or not isinstance(by, str) or not isinstance(at, str):
         return None
-    return {"reason": reason, "by": by, "at": at}
+    marker = {"reason": reason, "by": by, "at": at}
+    because = raw.get("stale_because")
+    if isinstance(because, str) and because:
+        marker["stale_because"] = because
+    return marker
 
 
 def _named_actor(path: Path) -> str | None:
@@ -196,6 +200,11 @@ def _apply_stale(state: dict, marker: dict | None) -> None:
     state["stale_reason"] = marker["reason"]
     state["stale_by"] = marker["by"]
     state["stale_at"] = marker["at"]
+    because = marker.get("stale_because")
+    if isinstance(because, str) and because:
+        state["stale_because"] = because
+    else:
+        state.pop("stale_because", None)
 
 
 def _write_json(path: Path, value: Any) -> None:
@@ -710,8 +719,23 @@ class RunStore:
             raise KeyError(decision_id)
         return record
 
+    def _stamp_stale(self, run_id: str, marker: dict) -> str:
+        """Write the STALE marker, the state fields, and the index. Returns the run status."""
+        run_dir = self.path(run_id)
+        with self.run_lock(run_id):
+            _write_json(run_dir / "STALE", marker)
+            state = self._read_state(run_dir)
+            _apply_stale(state, marker)
+            _write_json(run_dir / "state.json", state)
+            self.index.upsert(state)
+            return state["status"]
+
     def invalidate(self, run_id: str, body: dict, actor: str | None) -> dict:
         """Mark a run stale, keep its files, and mark decisions that cite it stale.
+
+        Every other run that shares its artifact bytes is marked stale too, once, with the same
+        reason and actor and ``stale_because`` set to this run. Decisions that cite those runs
+        are marked stale as well. Files stay on disk.
 
         Raises KeyError for an unknown run, ValueError for a bad body, CorruptRun if state.json is unreadable.
         """
@@ -719,29 +743,40 @@ class RunStore:
             raise ValueError('body must be {"reason": "..."}')
         who = actor or "anonymous"
         reason = check_reason(body.get("reason"), _scrub)
-        run_dir = self.path(run_id)
         marker = {"reason": reason, "by": who, "at": now()}
-        with self.run_lock(run_id):
-            _write_json(run_dir / "STALE", marker)
-            state = self._read_state(run_dir)
-            _apply_stale(state, marker)
-            _write_json(run_dir / "state.json", state)
-            self.index.upsert(state)
-            status = state["status"]
+        status = self._stamp_stale(run_id, marker)
         shares = self.index.shares_of(run_id)
+        stale_runs = []
+        for other in sorted({row["run_id"] for row in shares if isinstance(row.get("run_id"), str) and row["run_id"] != run_id}):
+            self._stamp_stale(other, {**marker, "stale_because": run_id})
+            stale_runs.append(other)
         marked = []
+        seen: set[str] = set()
         with self._decision_lock:
-            for decision_id in self.index.citing(run_id):
-                try:
-                    record = self.decision(decision_id)
-                except KeyError:
-                    continue
-                record.update(stale=True, stale_reason=reason, stale_because=run_id, stale_by=who, stale_at=marker["at"])
-                _write_json(self.root / "_decisions" / f"{decision_id}.json", record)
-                self.index.upsert_decision(record)
-                marked.append({"id": decision_id, "stale": True})
+            for target in [run_id, *stale_runs]:
+                for decision_id in self.index.citing(target):
+                    if decision_id in seen:
+                        continue
+                    seen.add(decision_id)
+                    try:
+                        record = self.decision(decision_id)
+                    except KeyError:
+                        continue
+                    record.update(stale=True, stale_reason=reason, stale_because=target, stale_by=who, stale_at=marker["at"])
+                    _write_json(self.root / "_decisions" / f"{decision_id}.json", record)
+                    self.index.upsert_decision(record)
+                    marked.append({"id": decision_id, "stale": True})
         self.bus.emit(run_id, "run.invalidated", reason=reason, actor=who, decisions=len(marked))
-        return {"id": run_id, "stale": True, "reason": reason, "actor": who, "status": status, "shares": shares, "decisions": marked}
+        return {
+            "id": run_id,
+            "stale": True,
+            "reason": reason,
+            "actor": who,
+            "status": status,
+            "shares": shares,
+            "stale_runs": stale_runs,
+            "decisions": marked,
+        }
 
     def select_panel(self, body: dict, author: str | None) -> dict:
         """Write an official panel, or raise PanelRefused when the controls do not match."""

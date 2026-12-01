@@ -8,7 +8,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from proteinrouter.flow.decisions import cited_run
+from proteinrouter.flow.decisions import STEP_REF_RE, cited_run
+
+_CAND_ID = re.compile(r"seq_[0-9a-f]{16}")
+_CAL_ID = re.compile(r"c-[0-9a-f]{12}")
+_CITATION_HOPS = 3
 
 
 class SubstrateIndex:
@@ -40,11 +44,22 @@ class SubstrateIndex:
                 PRIMARY KEY (decision_id, ref)
             )"""
         )
+        self._db.execute(
+            """CREATE TABLE IF NOT EXISTS candidates (
+                id TEXT PRIMARY KEY, title TEXT, body TEXT, created TEXT
+            )"""
+        )
+        self._db.execute(
+            """CREATE TABLE IF NOT EXISTS calibrations (
+                id TEXT PRIMARY KEY, title TEXT, body TEXT, created TEXT
+            )"""
+        )
         for name, decl in (
             ("stale", "INTEGER NOT NULL DEFAULT 0"),
             ("stale_reason", "TEXT"),
             ("stale_by", "TEXT"),
             ("stale_at", "TEXT"),
+            ("stale_because", "TEXT"),
         ):
             self._add_column("runs", name, decl)
         self._db.execute("CREATE INDEX IF NOT EXISTS artifacts_by_sha ON artifacts(sha256)")
@@ -69,13 +84,15 @@ class SubstrateIndex:
         if not isinstance(run_id, str):
             return
         stale = 1 if state.get("stale") is True else 0
+        because = state.get("stale_because") if isinstance(state.get("stale_because"), str) else None
         with self._db:
             self._db.execute(
-                "INSERT INTO runs (id, name, status, parent_run_id, submitted_by, created, stale, stale_reason, stale_by, stale_at) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?) "
+                "INSERT INTO runs (id, name, status, parent_run_id, submitted_by, created, stale, stale_reason, stale_by, stale_at, stale_because) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
                 "ON CONFLICT(id) DO UPDATE SET name=excluded.name, status=excluded.status, parent_run_id=excluded.parent_run_id, "
                 "submitted_by=excluded.submitted_by, created=excluded.created, stale=excluded.stale, "
-                "stale_reason=excluded.stale_reason, stale_by=excluded.stale_by, stale_at=excluded.stale_at",
+                "stale_reason=excluded.stale_reason, stale_by=excluded.stale_by, stale_at=excluded.stale_at, "
+                "stale_because=excluded.stale_because",
                 (
                     run_id,
                     state.get("name"),
@@ -87,6 +104,7 @@ class SubstrateIndex:
                     state.get("stale_reason"),
                     state.get("stale_by"),
                     state.get("stale_at"),
+                    because,
                 ),
             )
             self._db.execute("DELETE FROM artifacts WHERE run_id = ?", (run_id,))
@@ -168,7 +186,7 @@ class SubstrateIndex:
 
     def run(self, run_id: str) -> dict[str, Any] | None:
         cur = self._db.execute(
-            "SELECT id, name, status, parent_run_id, stale, stale_reason, stale_by, stale_at FROM runs WHERE id = ?",
+            "SELECT id, name, status, parent_run_id, stale, stale_reason, stale_by, stale_at, stale_because FROM runs WHERE id = ?",
             (run_id,),
         )
         row = cur.fetchone()
@@ -183,6 +201,7 @@ class SubstrateIndex:
             "stale_reason": row[5],
             "stale_by": row[6],
             "stale_at": row[7],
+            "stale_because": row[8],
         }
 
     def clear(self) -> None:
@@ -191,6 +210,8 @@ class SubstrateIndex:
             self._db.execute("DELETE FROM decisions")
             self._db.execute("DELETE FROM artifacts")
             self._db.execute("DELETE FROM runs")
+            self._db.execute("DELETE FROM candidates")
+            self._db.execute("DELETE FROM calibrations")
             if self._fts:
                 self._db.execute("DELETE FROM docs")
 
@@ -202,7 +223,7 @@ class SubstrateIndex:
                 self._db.execute("DELETE FROM docs WHERE ref = ?", (f"run:{run_id}",))
 
     def search(self, query: str, kind: str | None = None, limit: int = 8) -> list[dict[str, Any]]:
-        """Citation-weighted full-text search. A run cited by a live decision ranks above an uncited match."""
+        """Citation-weighted full-text search. A cited run, candidate, or calibration ranks above an uncited match."""
         tokens = re.findall(r"[A-Za-z0-9]{2,}", query.casefold())
         if not tokens:
             return []
@@ -219,9 +240,7 @@ class SubstrateIndex:
         for ref, row_kind, title, rank in rows:
             if kind and row_kind != kind:
                 continue
-            boost = 0.0
-            if row_kind == "run" and isinstance(ref, str) and ref.startswith("run:"):
-                boost = 2.0 * weights.get(ref[4:], 0.0)
+            boost = weights.get(ref, 0.0) if isinstance(ref, str) else 0.0
             if row_kind == "decision" and isinstance(ref, str) and ref.startswith("dec:") and ref[4:] in stale:
                 boost -= 5.0
             scored.append((-(rank or 0.0) + boost, {"ref": ref, "title": title or "", "kind": row_kind}))
@@ -235,28 +254,58 @@ class SubstrateIndex:
         self._db.execute("INSERT INTO docs(title, body, ref, kind) VALUES (?,?,?,?)", (title, body, ref, kind))
 
     def _citation_weight(self) -> dict[str, float]:
+        """Decaying score for each cited run, step, candidate, and calibration.
+
+        A live decision that cites the entity counts. If decision B cites decision A, the entities A cites
+        gain B as well, out to 3 hops. Each distinct live decision applies ``s = s + 0.5 * (1 - s)``,
+        then the score halves every 14 days of the entity's age. A stale decision does not count and
+        does not pass a later hop. A step citation also scores the run it belongs to.
+        """
         now = datetime.now(timezone.utc)
-        cur = self._db.execute(
-            """SELECT c.run_id, r.created, COUNT(*)
+        citers: dict[str, set[str]] = {}
+        for decision_id, ref, run_id in self._db.execute(
+            """SELECT c.decision_id, c.ref, c.run_id
                FROM citations c
-               JOIN decisions d ON d.id = c.decision_id AND d.stale = 0
-               LEFT JOIN runs r ON r.id = c.run_id
-               WHERE c.run_id IS NOT NULL
-               GROUP BY c.run_id, r.created"""
-        )
-        weights: dict[str, float] = {}
-        for run_id, created, count in cur:
-            age_days = 0.0
-            if isinstance(created, str):
-                try:
-                    stamp = datetime.fromisoformat(created)
-                    if stamp.tzinfo is None:
-                        stamp = stamp.replace(tzinfo=timezone.utc)
-                    age_days = max(0.0, (now - stamp).total_seconds() / 86400.0)
-                except ValueError:
-                    age_days = 0.0
-            weights[run_id] = float(count) / (1.0 + age_days / 14.0)
-        return weights
+               JOIN decisions d ON d.id = c.decision_id AND d.stale = 0"""
+        ):
+            if not isinstance(decision_id, str):
+                continue
+            if isinstance(ref, str) and ref:
+                citers.setdefault(ref, set()).add(decision_id)
+            if isinstance(run_id, str) and run_id:
+                citers.setdefault(f"run:{run_id}", set()).add(decision_id)
+        created: dict[str, str | None] = {}
+        for entity_id, stamp in self._db.execute("SELECT id, created FROM runs"):
+            created[f"run:{entity_id}"] = stamp if isinstance(stamp, str) else None
+        for entity_id, stamp in self._db.execute("SELECT id, created FROM candidates"):
+            created[f"cand:{entity_id}"] = stamp if isinstance(stamp, str) else None
+        for entity_id, stamp in self._db.execute("SELECT id, created FROM calibrations"):
+            created[f"cal:{entity_id}"] = stamp if isinstance(stamp, str) else None
+        scores: dict[str, float] = {}
+        for ref in citers:
+            if not isinstance(ref, str) or ref.startswith("dec:"):
+                continue
+            seen: set[str] = set()
+            frontier = [ref]
+            for _hop in range(_CITATION_HOPS):
+                nxt: list[str] = []
+                for node in frontier:
+                    for decision_id in citers.get(node, ()):
+                        if decision_id in seen:
+                            continue
+                        seen.add(decision_id)
+                        nxt.append(f"dec:{decision_id}")
+                frontier = nxt
+                if not frontier:
+                    break
+            if not seen:
+                continue
+            score = 0.0
+            for _ in range(len(seen)):
+                score = score + 0.5 * (1.0 - score)
+            score *= 0.5 ** (_age_days(_created_of(ref, created), now) / 14.0)
+            scores[ref] = score
+        return scores
 
     def _search_like(self, needle: str, kind: str | None, limit: int) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
@@ -271,17 +320,171 @@ class SubstrateIndex:
                 title = phase or ""
                 if folded in str(title).casefold():
                     found.append({"ref": f"dec:{decision_id}", "title": title, "kind": "decision"})
+        if kind in (None, "candidate"):
+            for cand_id, title, body in self._db.execute("SELECT id, title, body FROM candidates"):
+                shown = title or ""
+                if folded in f"{shown}\n{body or ''}".casefold():
+                    found.append({"ref": f"cand:{cand_id}", "title": shown, "kind": "candidate"})
+        if kind in (None, "calibration"):
+            for cal_id, title, body in self._db.execute("SELECT id, title, body FROM calibrations"):
+                shown = title or ""
+                if folded in f"{shown}\n{body or ''}".casefold():
+                    found.append({"ref": f"cal:{cal_id}", "title": shown, "kind": "calibration"})
+        weights = self._citation_weight()
+        found.sort(key=lambda item: (-weights.get(item["ref"], 0.0), item["ref"]))
         return found[: max(1, min(limit, 8))]
+
+    def upsert_candidate(self, record: dict[str, Any]) -> None:
+        """Index one candidate. Search refs it as ``cand:<candidate_id>``."""
+        cand_id = record.get("candidate_id") if isinstance(record.get("candidate_id"), str) else record.get("id")
+        if not isinstance(cand_id, str) or not _CAND_ID.fullmatch(cand_id):
+            return
+        title = _first_text(record, ("title", "label", "name")) or cand_id
+        body = _first_text(record, ("body", "sequence", "text")) or title
+        created = record.get("created") if isinstance(record.get("created"), str) else record.get("created_at")
+        if not isinstance(created, str):
+            created = None
+        with self._db:
+            self._db.execute(
+                "INSERT INTO candidates (id, title, body, created) VALUES (?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, created=excluded.created",
+                (cand_id, title, body, created),
+            )
+            self._sync_doc(f"cand:{cand_id}", "candidate", title, body)
+
+    def upsert_calibration(self, record: dict[str, Any]) -> None:
+        """Index one calibration set. Search refs it as ``cal:<id>``."""
+        cal_id = record.get("id")
+        if not isinstance(cal_id, str) or not _CAL_ID.fullmatch(cal_id):
+            return
+        title = _first_text(record, ("name", "title")) or cal_id
+        parts = [title]
+        for key in ("description", "body", "note"):
+            value = record.get(key)
+            if isinstance(value, str) and value.strip() and value.strip() not in parts:
+                parts.append(value.strip())
+        created = record.get("created") if isinstance(record.get("created"), str) else record.get("created_at")
+        if not isinstance(created, str):
+            created = None
+        body = " ".join(parts)
+        with self._db:
+            self._db.execute(
+                "INSERT INTO calibrations (id, title, body, created) VALUES (?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET title=excluded.title, body=excluded.body, created=excluded.created",
+                (cal_id, title, body, created),
+            )
+            self._sync_doc(f"cal:{cal_id}", "calibration", title, body)
+
+
+def _age_days(created: str | None, now: datetime) -> float:
+    if not isinstance(created, str) or not created:
+        return 0.0
+    try:
+        stamp = datetime.fromisoformat(created)
+    except ValueError:
+        return 0.0
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    return max(0.0, (now - stamp).total_seconds() / 86400.0)
+
+
+def _created_of(ref: str, created: dict[str, str | None]) -> str | None:
+    if ref in created:
+        return created[ref]
+    step = STEP_REF_RE.match(ref)
+    if step:
+        return created.get(f"run:{step.group(1)}")
+    return None
+
+
+def _first_text(record: dict[str, Any], keys: tuple[str, ...]) -> str | None:
+    for key in keys:
+        value = record.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def _earlier(left: str | None, right: str | None) -> str | None:
+    if not isinstance(left, str):
+        return right if isinstance(right, str) else None
+    if not isinstance(right, str):
+        return left
+    return left if left <= right else right
+
+
+def _remember_candidate(found: dict[str, dict[str, Any]], cand_id: str, title: str, body: str, created: str | None) -> None:
+    slot = found.get(cand_id)
+    if slot is None:
+        found[cand_id] = {"candidate_id": cand_id, "title": title, "body": body, "created": created}
+        return
+    if body and body not in slot["body"]:
+        slot["body"] = f"{slot['body']} {body}".strip()
+    if slot["title"] == cand_id and title != cand_id:
+        slot["title"] = title
+    slot["created"] = _earlier(slot.get("created"), created)
+
+
+def _collect_candidates(state: dict[str, Any], found: dict[str, dict[str, Any]]) -> None:
+    steps = state.get("steps")
+    if not isinstance(steps, dict):
+        return
+    created = state.get("created") if isinstance(state.get("created"), str) else None
+    run_name = state.get("name") if isinstance(state.get("name"), str) else ""
+    for step in steps.values():
+        if not isinstance(step, dict):
+            continue
+        prov = step.get("provenance")
+        if not isinstance(prov, dict):
+            continue
+        blobs = [prov]
+        calls = prov.get("calls")
+        if isinstance(calls, list):
+            blobs.extend(call for call in calls if isinstance(call, dict))
+        for blob in blobs:
+            cand_id = blob.get("candidate_id")
+            if not isinstance(cand_id, str) or not _CAND_ID.fullmatch(cand_id):
+                continue
+            title = _first_text(blob, ("label", "name", "title")) or cand_id
+            sequence = blob.get("sequence") if isinstance(blob.get("sequence"), str) else ""
+            body = " ".join(part for part in (title, sequence.strip(), run_name, cand_id) if part)
+            _remember_candidate(found, cand_id, title, body, created)
+
+
+def _calibration_records(root: Path, read_json) -> list[dict[str, Any]]:
+    base = root / "campaigns"
+    if not base.is_dir():
+        return []
+    found = []
+    slugs = sorted((path for path in base.iterdir() if path.is_dir() and not path.is_symlink()), key=lambda path: path.name)
+    for slug in slugs:
+        folder = slug / "calibration_sets"
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("c-*.json")):
+            if not _CAL_ID.fullmatch(path.stem):
+                continue
+            try:
+                record = read_json(path)
+            except (OSError, ValueError, RecursionError):
+                continue
+            if not isinstance(record, dict):
+                continue
+            item = dict(record)
+            item["id"] = path.stem
+            found.append(item)
+    return found
 
 
 def reindex(root: Path) -> int:
-    """Rebuild the index from state.json and decision files. Returns how many runs were read."""
+    """Rebuild the index from state.json, decision files, and calibration JSON. Returns how many runs were read."""
     from proteinrouter.flow.decisions import iter_records
     from proteinrouter.flow.engine import RUN_ID_RE, _read_json
 
     index = SubstrateIndex(root / "_index" / "substrate.db")
     index.clear()
     count = 0
+    candidates: dict[str, dict[str, Any]] = {}
     try:
         entries = list(root.iterdir())
     except OSError:
@@ -295,7 +498,12 @@ def reindex(root: Path) -> int:
             continue
         if isinstance(state, dict):
             index.upsert(state)
+            _collect_candidates(state, candidates)
             count += 1
     for record in iter_records(root):
         index.upsert_decision(record)
+    for record in candidates.values():
+        index.upsert_candidate(record)
+    for record in _calibration_records(root, _read_json):
+        index.upsert_calibration(record)
     return count

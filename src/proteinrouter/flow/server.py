@@ -25,7 +25,7 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     POST /runs/external            body {name, command, exit_code, stdout, ...}  records a finished script, does not run it
     POST /mcp                      one JSON-RPC message for the eight MCP tools
     POST /runs/<id>/delete         body {"confirm": "<the same run id>"}  admin only, off unless FLOW_ALLOW_DELETE=1
-    GET  /search?q=                citation-weighted search of runs and decisions
+    GET  /search?q=                citation-weighted search of runs, decisions, candidates, and calibration sets
     POST /catalog/gaps             body {wanted_capability, why_existing_tools_failed, fallback_used_run_id?}
     POST /panels                   name a candidate set as the official panel; refused when controls do not match
     GET  /panels/<id>              one official panel
@@ -1077,8 +1077,8 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
         def r_search(self):
             q = self._query()
             kind = q.get("kind") or None
-            if kind not in (None, "run", "decision"):
-                raise _HttpError(400, "kind must be run or decision")
+            if kind not in (None, "run", "decision", "candidate", "calibration"):
+                raise _HttpError(400, "kind must be run, decision, candidate, or calibration")
             limit = self._int_arg(q, "limit", 8, 1, 8)
             self._send(200, {"hits": store.index.search(q.get("q", ""), kind, limit)})
 
