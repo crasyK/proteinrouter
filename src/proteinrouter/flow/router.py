@@ -25,6 +25,59 @@ from proteinrouter.flow.catalog import Capability, Catalog, Lane
 PIN_RE = re.compile(r"^pin:([A-Za-z0-9_.]+)$")
 ROUTE_MODES = ("fast", "pin:<tool name>")
 
+# The env var each handler already reads. An empty or unset value means this machine has no such lane.
+# Planning only looks at the variable: it does not open a connection and it does not invent a second name.
+_LANE_CREDENTIAL = {
+    "japanfold": "JAPANFOLD_API_KEY",  # proteinrouter.japanfold._key
+    "nvidia": "NVIDIA_CLOUD_API_KEY",  # proteinrouter.nvidia_nim._key
+    "sciai": "SCIAI_API_KEY",  # proteinrouter.sciai.SciAI
+    "h100": "H100_SSH_HOST",  # proteinrouter.flow.tools.h100 (no default host counts as configured)
+}
+
+
+def _configured(tool: str) -> bool:
+    """True when this machine can use the lane. A tool with no credential in the table above is always configured (test fakes)."""
+    var = _LANE_CREDENTIAL.get(tool.split(".", 1)[0])
+    if var is None:
+        return True
+    return bool(os.environ.get(var, "").strip())
+
+
+def _lane_order() -> list[str] | None:
+    """Tool names from FLOW_LANE_ORDER, or None when that variable is unset (catalog order).
+
+    A set but blank value is an empty allow-list: every lane is omitted.
+    """
+    if "FLOW_LANE_ORDER" not in os.environ:
+        return None
+    raw = os.environ.get("FLOW_LANE_ORDER") or ""
+    seen: dict[str, int] = {}
+    for name in (part.strip() for part in raw.split(",")):
+        if name:
+            seen.setdefault(name, len(seen))
+    return list(seen)
+
+
+def _machine_lanes(cap: Capability) -> list[Lane]:
+    """Catalog lanes this machine will try, in order, before the `ok` check."""
+    lanes = list(cap.lanes)
+    order = _lane_order()
+    if order is not None:
+        rank = {name: i for i, name in enumerate(order)}
+        lanes = [ln for ln in lanes if ln.tool in rank]
+        lanes.sort(key=lambda ln: rank[ln.tool])
+    return [ln for ln in lanes if _configured(ln.tool)]
+
+
+def _lane_ok(catalog: Catalog, lane: Lane) -> bool:
+    tool = catalog.get(lane.tool)
+    return tool is not None and tool.runnable and tool.status == "ok"
+
+
+def _no_machine_lane(cap: Capability) -> str:
+    return f"this machine has no lane for capability `{cap.name}`"
+
+
 # ------------------------------------------------------------------ expansion
 
 
@@ -38,7 +91,9 @@ class RoutePlan:
 def plan_for(step: dict, catalog: Catalog) -> tuple[RoutePlan | None, list[str]]:
     """The lanes a capability step may use, plus every problem found (so a spec author gets them all at once).
 
-    Only lanes whose tool is `ok` are candidates. `route` is "fast" (default) or "pin:<tool>" (exactly that lane, no failover).
+    A lane is on this machine only when its credential is set. `FLOW_LANE_ORDER`, when set, is that order and
+    drops every lane it does not name. Only lanes whose tool is `ok` are candidates. `route` is "fast" (default)
+    or "pin:<tool>" (exactly that lane, no failover). Nothing here calls a provider.
     """
     errors: list[str] = []
     name = step.get("capability")
@@ -46,8 +101,9 @@ def plan_for(step: dict, catalog: Catalog) -> tuple[RoutePlan | None, list[str]]
     if cap is None:
         return None, [f"unknown capability `{name}`. Known: {sorted(catalog.routes)}"]
     route = step.get("route", "fast")
-    # Only tools whose status is `ok` are routed: an untested, blocked or planned tool never gets a request it did not ask for.
-    runnable = [ln for ln in cap.lanes if (t := catalog.get(ln.tool)) is not None and t.runnable and t.status == "ok"]
+    # Configured first, then `ok`: an untested, blocked or planned tool never gets a request it did not ask for.
+    available = _machine_lanes(cap)
+    runnable = [ln for ln in available if _lane_ok(catalog, ln)]
     mode, lanes = "fast", runnable
     if not isinstance(route, str):
         errors.append("route must be \"fast\" or \"pin:<tool name>\"")
@@ -59,14 +115,17 @@ def plan_for(step: dict, catalog: Catalog) -> tuple[RoutePlan | None, list[str]]
             lane = cap.lane(m.group(1))
             if lane is None:
                 errors.append(f"route `{route[:60]}`: `{m.group(1)}` is not a lane of `{cap.name}`. Lanes: {[ln.tool for ln in cap.lanes]}")
+            elif lane.tool not in {ln.tool for ln in available}:
+                errors.append(_no_machine_lane(cap))
+            elif not _lane_ok(catalog, lane):
+                errors.append(f"route `{route}`: tool `{lane.tool}` is not `ok` here (only ok lanes are routable); call it as a plain `tool` step instead")
             else:
-                tool = catalog.get(lane.tool)
-                if tool is None or not tool.runnable or tool.status != "ok":
-                    errors.append(f"route `{route}`: tool `{lane.tool}` is not `ok` here (only ok lanes are routable); call it as a plain `tool` step instead")
-                else:
-                    mode, lanes = "pin", [lane]
+                mode, lanes = "pin", [lane]
     if not lanes and not errors:
-        errors.append(f"capability `{cap.name}` has no runnable lane in this catalog")
+        if not available:
+            errors.append(_no_machine_lane(cap))
+        else:
+            errors.append(f"capability `{cap.name}` has no runnable lane in this catalog")
     return (RoutePlan(cap, mode, lanes) if lanes else None), errors
 
 

@@ -454,6 +454,40 @@ ROUTES: dict[str, Capability] = {
             ),
             settings=("num_sequences", "temperature"),
         ),
+        Capability(
+            "binder_design",
+            "Design protein binders against a target structure with BindCraft.",
+            (
+                P("target", "structure", "target structure (`pdb:7DJN`, a structure_file, or inline PDB)", required=True),
+                P("chain", "string", "target chain", default="A"),
+                P("residues", "string", "keep only this residue range, e.g. 4-120"),
+                P("hotspots", "list", "target residues the binder should touch, e.g. [\"A56\"]"),
+                P("min_length", "integer", "shortest binder, residues", default=65, maximum=250),
+                P("max_length", "integer", "longest binder, residues", default=120, maximum=250),
+                P("n_designs", "integer", "accepted designs to stop after", default=5, maximum=30),
+            ),
+            {
+                "sequences": "accepted binder sequences, best first",
+                "scores": "interface pTM aligned with sequences (higher is better)",
+                "count": "number of accepted designs",
+                "structure_file": "run-relative path of the best design's complex PDB",
+                "structure_format": "\"pdb\"",
+                "binder_chain": "binder chain id in the complex",
+                "iptm": "i_pTM of the best design, 0 to 1",
+                "ptm": "pTM of the best design, 0 to 1",
+                "plddt": "pLDDT of the best design, 0 to 1",
+            },
+            (
+                # Only this tool, and only when it is `ok` and H100_SSH_HOST is set. Not a fold lane.
+                Lane(
+                    "h100.bindcraft",
+                    _same("target", "chain", "residues", "hotspots", "min_length", "max_length", "n_designs"),
+                    deadline_s=7200,
+                    can_cancel=True,
+                ),
+            ),
+            settings=("min_length", "max_length", "n_designs"),
+        ),
     )
 }
 

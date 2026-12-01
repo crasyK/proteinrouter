@@ -211,7 +211,58 @@ class SpecTest(unittest.TestCase):
 # ------------------------------------------------------------ the real table
 
 
-SAMPLES = {"string": "MKTAYIAKQR", "structure": "pdb:7DJN", "json": {"A": "MKTAYIAKQR", "B": "MQIFVKTLTG"}, "integer": 1, "number": 0.5}
+SAMPLES = {"string": "MKTAYIAKQR", "structure": "pdb:7DJN", "json": {"A": "MKTAYIAKQR", "B": "MQIFVKTLTG"}, "integer": 1, "number": 0.5, "list": ["A56"], "boolean": False}
+
+# Credential variables the router reads. Values here are placeholders, never real secrets.
+_LANE_ENV = ("JAPANFOLD_API_KEY", "NVIDIA_CLOUD_API_KEY", "SCIAI_API_KEY", "H100_SSH_HOST", "FLOW_LANE_ORDER")
+
+
+def push_lane_env(test: unittest.TestCase, **values) -> None:
+    """Set lane-routing env for one test and put the process back afterwards."""
+    saved = {name: os.environ.get(name) for name in _LANE_ENV}
+
+    def restore() -> None:
+        for name, old in saved.items():
+            if old is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = old
+
+    test.addCleanup(restore)
+    for name, value in values.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+
+
+def all_lanes_configured(test: unittest.TestCase) -> None:
+    """A machine on which every catalog lane's credential is set, in catalog order."""
+    push_lane_env(
+        test,
+        JAPANFOLD_API_KEY="configured",
+        NVIDIA_CLOUD_API_KEY="configured",
+        SCIAI_API_KEY="configured",
+        H100_SSH_HOST="configured",
+        FLOW_LANE_ORDER=None,
+    )
+
+
+def machine_catalog(statuses: dict | None = None, calls: list | None = None) -> Catalog:
+    """Real routes, stub tools. Planning never calls the handlers; `calls` records it if something does."""
+    statuses = statuses or {}
+    names = sorted({ln.tool for cap in cat.ROUTES.values() for ln in cap.lanes})
+    tools = []
+    for name in names:
+        status = statuses.get(name, "ok")
+
+        def handler(args, ctx, name=name):
+            if calls is not None:
+                calls.append(name)
+            return Result({})
+
+        tools.append(Tool(name, name, status, handler=handler if status in ("ok", "untested") else None))
+    return Catalog(tools, routes=cat.ROUTES)
 
 
 def sample_args(capability: Capability, with_optional: bool = False) -> dict:
@@ -226,21 +277,27 @@ def sample_args(capability: Capability, with_optional: bool = False) -> dict:
 
 class RoutesTableTest(unittest.TestCase):
     def setUp(self):
+        all_lanes_configured(self)  # these checks assume every catalog lane is on this machine
         self.c = default_catalog()
 
     def test_the_table_is_the_agreed_start(self):
-        self.assertEqual(set(cat.ROUTES), {"msa", "fold_monomer", "fold_complex", "inverse_fold"})
+        self.assertEqual(set(cat.ROUTES), {"msa", "fold_monomer", "fold_complex", "inverse_fold", "binder_design"})
         self.assertEqual([ln.tool for ln in cat.ROUTES["msa"].lanes], ["nvidia.msa_search", "sciai.msa_search"])
         self.assertEqual([ln.tool for ln in cat.ROUTES["inverse_fold"].lanes], ["nvidia.proteinmpnn", "sciai.proteinmpnn"])
         self.assertEqual([ln.tool for ln in cat.ROUTES["fold_monomer"].lanes], ["japanfold.fold", "nvidia.boltz2", "sciai.boltz2"])
+        self.assertEqual([ln.tool for ln in cat.ROUTES["binder_design"].lanes], ["h100.bindcraft"])
         for name in ("fold_monomer", "fold_complex"):  # reliability first: the paid, account-capped lane leads, free lanes take the overflow
             first = cat.ROUTES[name].lanes[0]
             self.assertEqual((first.tool, first.max_inflight), ("japanfold.fold", 2), name)
+            self.assertNotIn("h100.bindcraft", [ln.tool for ln in cat.ROUTES[name].lanes])
         self.assertEqual(self.c.routes, cat.ROUTES)
 
     def test_every_lane_is_a_real_ok_catalog_tool(self):
         for cap in cat.ROUTES.values():
-            self.assertGreaterEqual(len(cap.lanes), 2, cap.name)
+            if cap.name == "binder_design":
+                self.assertEqual([ln.tool for ln in cap.lanes], ["h100.bindcraft"])
+            else:
+                self.assertGreaterEqual(len(cap.lanes), 2, cap.name)
             for ln in cap.lanes:
                 tool = self.c.get(ln.tool)
                 self.assertIsNotNone(tool, f"{cap.name}: {ln.tool} is not a catalog tool")
@@ -334,6 +391,78 @@ class RoutesTableTest(unittest.TestCase):
                 step = {"id": "p", "capability": cap.name, "route": f"pin:{ln.tool}", "args": sample_args(cap)}
                 r = specmod.validate(spec(step), self.c)
                 self.assertTrue(r["ok"], (cap.name, ln.tool, r["errors"]))
+
+
+# ---------------------------------------------------- per-machine lanes
+
+
+def _fold(route=None):
+    step = {"id": "f", "capability": "fold_monomer", "args": {"sequence": "MKTAYIAKQR"}}
+    if route is not None:
+        step["route"] = route
+    return spec(step)
+
+
+class MachineLanesTest(unittest.TestCase):
+    def test_japanfold_is_skipped_when_its_key_is_empty_and_nvidia_remains(self):
+        push_lane_env(self, JAPANFOLD_API_KEY="", NVIDIA_CLOUD_API_KEY="configured", SCIAI_API_KEY=None, H100_SSH_HOST=None, FLOW_LANE_ORDER=None)
+        calls: list[str] = []
+        r = specmod.validate(_fold(), machine_catalog(calls=calls))
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(r["plan"]["steps"][0]["lanes"], ["nvidia.boltz2"])
+        self.assertEqual(calls, [])
+
+    def test_flow_lane_order_puts_sciai_ahead_of_japanfold_when_both_keys_are_set(self):
+        push_lane_env(
+            self,
+            JAPANFOLD_API_KEY="configured",
+            NVIDIA_CLOUD_API_KEY="configured",
+            SCIAI_API_KEY="configured",
+            H100_SSH_HOST=None,
+            FLOW_LANE_ORDER="sciai.boltz2,japanfold.fold",
+        )
+        r = specmod.validate(_fold(), machine_catalog())
+        self.assertTrue(r["ok"], r["errors"])
+        self.assertEqual(r["plan"]["steps"][0]["lanes"], ["sciai.boltz2", "japanfold.fold"])
+
+    def test_h100_only_machine_has_no_fold_monomer_and_has_binder_design(self):
+        push_lane_env(self, JAPANFOLD_API_KEY=None, NVIDIA_CLOUD_API_KEY=None, SCIAI_API_KEY=None, H100_SSH_HOST="configured", FLOW_LANE_ORDER=None)
+        calls: list[str] = []
+        catalog = machine_catalog(calls=calls)
+        fold = specmod.validate(_fold(), catalog)
+        self.assertFalse(fold["ok"])
+        self.assertTrue(any("this machine has no lane for capability `fold_monomer`" in e for e in fold["errors"]), fold["errors"])
+        binder = specmod.validate(spec({"id": "b", "capability": "binder_design", "args": {"target": "pdb:7DJN"}}), catalog)
+        self.assertTrue(binder["ok"], binder["errors"])
+        self.assertEqual(binder["plan"]["steps"][0]["lanes"], ["h100.bindcraft"])
+        self.assertEqual(calls, [])
+
+    def test_a_machine_with_no_keys_has_no_fold_lane(self):
+        push_lane_env(self, JAPANFOLD_API_KEY=None, NVIDIA_CLOUD_API_KEY=None, SCIAI_API_KEY=None, H100_SSH_HOST=None, FLOW_LANE_ORDER=None)
+        for name in ("fold_monomer", "fold_complex"):
+            step = {"id": "f", "capability": name, "args": {"sequence": "MKTAYIAKQR"} if name == "fold_monomer" else {"chains": {"A": "MKTAYIAKQR"}}}
+            r = specmod.validate(spec(step), machine_catalog())
+            self.assertFalse(r["ok"], name)
+            self.assertTrue(any(f"this machine has no lane for capability `{name}`" in e for e in r["errors"]), r["errors"])
+
+    def test_a_pinned_lane_that_is_not_configured_fails_the_same_way(self):
+        push_lane_env(self, JAPANFOLD_API_KEY="", NVIDIA_CLOUD_API_KEY="configured", SCIAI_API_KEY=None, H100_SSH_HOST=None, FLOW_LANE_ORDER=None)
+        calls: list[str] = []
+        r = specmod.validate(_fold("pin:japanfold.fold"), machine_catalog(calls=calls))
+        self.assertFalse(r["ok"])
+        self.assertTrue(any("this machine has no lane for capability `fold_monomer`" in e for e in r["errors"]), r["errors"])
+        self.assertEqual(calls, [])
+
+    def test_a_configured_lane_that_is_not_ok_stays_unroutable(self):
+        push_lane_env(self, JAPANFOLD_API_KEY=None, NVIDIA_CLOUD_API_KEY=None, SCIAI_API_KEY=None, H100_SSH_HOST="configured", FLOW_LANE_ORDER=None)
+        catalog = machine_catalog({"h100.bindcraft": "untested"})
+        plan, errors = router.plan_for({"capability": "binder_design", "args": {"target": "pdb:7DJN"}}, catalog)
+        self.assertIsNone(plan)
+        self.assertTrue(any("no runnable lane" in e for e in errors), errors)
+        self.assertFalse(any("this machine has no lane" in e for e in errors), errors)
+        pinned, pin_errors = router.plan_for({"capability": "binder_design", "route": "pin:h100.bindcraft", "args": {"target": "pdb:7DJN"}}, catalog)
+        self.assertIsNone(pinned)
+        self.assertTrue(any("is not `ok`" in e for e in pin_errors), pin_errors)
 
 
 # ------------------------------------------------------------- classification
@@ -1102,6 +1231,9 @@ class LaneSlotsTest(unittest.TestCase):
 
 
 class RealRoutesOfflineTest(unittest.TestCase):
+    def setUp(self):
+        all_lanes_configured(self)
+
     def test_skill_examples_run_through_the_router_with_aligned_settings(self):
         from test_flow_routing import fake_catalog as routing_fake_catalog
         from test_flow_routing import run_spec

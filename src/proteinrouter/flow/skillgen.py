@@ -257,13 +257,13 @@ def _capability_section(catalog: Catalog) -> list[str]:
         out.append(f"- `{c.name}`: {c.summary} " + "; ".join(_param_line(p).strip()[2:] for p in c.params))
     out += [
         "",
-        "- `route`: `\"fast\"` (default: healthy lanes in the order above) or `\"pin:<tool name>\"` (exactly that lane, no failover; the name must be one of the capability's lanes).",
+        "- `route`: `\"fast\"` (default: healthy lanes in the order above, skipping any lane this machine has not configured; `FLOW_LANE_ORDER` replaces that order when set) or `\"pin:<tool name>\"` (exactly that lane, no failover; the name must be one of the capability's lanes and configured here).",
         "- `lane_args`: optional `{\"<tool name>\": {...}}` extras for one lane (for example `ligands` for `nvidia.boltz2`). They apply only to that lane, so a failover lane runs without them; pin the lane if they matter. No references inside `lane_args`.",
         "- Failover: a retryable failure (HTTP 429, 5xx, timeout, the lane's deadline, connection error, empty output, lane credentials) cancels that attempt and moves to the next lane. A caller's mistake (bad argument, other 4xx) fails the step at once and is not retried elsewhere. If every lane fails, the step fails and lists each lane's error.",
         "- A lane that failed three times in 10 minutes is skipped for 10 minutes (then probed once). If every lane is skipped they are tried anyway.",
         "- Budget: each lane actually started is charged at that tool's cost, so `budget.usd_max` still holds. A lane that does not fit the remaining budget is skipped. Folds try JapanFold first (reliability) and spill to the free lanes when its two job slots are busy.",
         "- Every routed output has `route`: `{capability, lane, attempts: [{lane, status, seconds, error?}], failed_over, settings}`. `settings` are the effective model settings (for Boltz-2: diffusion_samples, recycling_steps, sampling_steps) and may differ by lane: say which lane ran when you report a result. The `msa` lanes search different databases (`settings.database`).",
-        "- Not routable yet, still plain tools: binder backbone design, BindCraft, nanobody design, scoring. JapanFold cannot take a supplied alignment: it builds its own when `msa` or `msas` is given.",
+        "- Not routable yet, still plain tools: RFdiffusion binder design, Tamarind, InXBio and SciAI BindCraft, nanobody design, scoring. `binder_design` is only `h100.bindcraft`. JapanFold cannot take a supplied alignment: it builds its own when `msa` or `msas` is given.",
         "",
     ]
     return out

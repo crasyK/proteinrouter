@@ -6,8 +6,8 @@ A researcher (or their Claude agent) says **what to compute**; the runner decide
 
 | Runs today | Not built |
 | --- | --- |
-| `capability` steps for `msa`, `fold_monomer`, `fold_complex`, `inverse_fold` | Any other capability (see "Left out" below) |
-| Lane order, per-lane deadline, failover on retryable failures | Choosing lanes by credits left, queue length or live latency: order is static plus the breaker |
+| `capability` steps for `msa`, `fold_monomer`, `fold_complex`, `inverse_fold`, `binder_design` | Any other capability (see "Left out" below) |
+| Lane order, per-lane deadline, failover on retryable failures. Order is the catalog, or `FLOW_LANE_ORDER` when that is set, then only lanes whose credential is set on this machine | Choosing lanes by credits left, queue length or live latency |
 | Boltz-2 settings sent explicitly, identical on every lane | A decision model (`system1`) or any model-based choice |
 | Circuit breaker per lane (3 failures / 10 min opens it for 10 min, one probe) in `runs/_health/lanes.json` | Health probes: a lane's state changes only when a real step uses it |
 | `route` provenance in every routed output and in run state | Spread mode (same step on several lanes, merged) |
@@ -23,7 +23,7 @@ A researcher (or their Claude agent) says **what to compute**; the runner decide
 ```
 
 - A step has exactly one of `tool` and `capability`. `route` and `lane_args` only go with `capability`. Specs with `tool` are untouched and validate exactly as before.
-- `route`: `"fast"` (default) or `"pin:<tool name>"`. Pin is today's behaviour for one lane: that tool only, no failover. The tool must be one of the capability's lanes and `ok` (an untested or blocked tool is never routed; call it as a plain `tool` step).
+- `route`: `"fast"` (default) or `"pin:<tool name>"`. Pin is today's behaviour for one lane: that tool only, no failover. The tool must be one of the capability's lanes, configured on this machine, and `ok` (an untested or blocked tool is never routed; call it as a plain `tool` step). Pinning a lane that is not configured fails validation with "this machine has no lane for capability `<name>`". The provider is not called.
 - `lane_args`: extra arguments for one named lane, checked against that tool's parameters (no `${...}` inside). They reach only that lane: after a failover the next lane runs without them. Pin the lane if they matter.
 - The validator collects every error at once and checks `${steps.x.field}` against the capability's **common** returns (plus `route`). Lane-specific fields (for example `structure_files` on `nvidia.boltz2`) are in the output when that lane ran but cannot be referenced.
 - Cost estimate at validation: the first lane's cost per call. Warnings name failover lanes that cost money.
@@ -31,24 +31,36 @@ A researcher (or their Claude agent) says **what to compute**; the runner decide
 
 ## The lanes
 
-Written by hand in `catalog.ROUTES`; the CSV in `docs/` is not read at run time. A lane was added only after reading both handlers and finding that the capability's arguments translate to the lane's and the lane returns every common field. For folds the order is reliability first, by the owner's decision of 2026-11-28: JapanFold (paid, about $0.01 a call, $1000 credit) leads, then the free NVIDIA and Nebius lanes. JapanFold holds the account to two jobs at a time (`max_inflight`, env `JAPANFOLD_CONCURRENCY`): when both slots are taken, the next call goes to the next lane at once instead of queueing, and the attempt is recorded as `busy` (a `route.failover` event, not a breaker failure). Smoke seconds in `docs/provider_matrix.csv`: nvidia 3 s, JapanFold 17 s, Nebius 65 s warm.
+Written by hand in `catalog.ROUTES`; the CSV in `docs/` is not read at run time. A lane was added only after reading both handlers and finding that the capability's arguments translate to the lane's and the lane returns every common field. For folds the catalog order is reliability first, by the owner's decision of 2026-11-28: JapanFold (paid, about $0.01 a call, $1000 credit) leads, then the free NVIDIA and Nebius lanes. JapanFold holds the account to two jobs at a time (`max_inflight`, env `JAPANFOLD_CONCURRENCY`): when both slots are taken, the next call goes to the next lane at once instead of queueing, and the attempt is recorded as `busy` (a `route.failover` event, not a breaker failure). Smoke seconds in `docs/provider_matrix.csv`: nvidia 3 s, JapanFold 17 s, Nebius 65 s warm.
+
+**Configured lanes.** The machine that starts the server chooses which lanes exist. Planning reads the environment and does not open a network connection (no SSH, no provider call). A lane is configured only when the credential its handler already reads is set to a non-empty value. Empty and unset are the same: the lane is dropped. A lane that is configured but not `ok` stays unroutable.
+
+| Lanes | Credential (the variable the handler already reads) |
+| --- | --- |
+| `japanfold.*` | `JAPANFOLD_API_KEY` |
+| `nvidia.*` | `NVIDIA_CLOUD_API_KEY` |
+| `sciai.*` | `SCIAI_API_KEY` |
+| `h100.*` | `H100_SSH_HOST` |
+
+`FLOW_LANE_ORDER` is an optional comma-separated list of tool names, for example `japanfold.fold,nvidia.boltz2,sciai.boltz2`. When it is set, that list is the order, and a lane whose tool is not in the list is omitted (a blank value omits every lane). When it is unset, the order is the catalog order in the table below. Either way, a lane that is not configured is dropped. If a capability has no configured lane left, validation fails with "this machine has no lane for capability `<name>`" and names the capability. The provider is not called.
 
 | Capability | Lane (in order) | Deadline | Cancels remote job | Cost per call | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `msa` | `nvidia.msa_search` | 300 s | no | free | UniRef30 (deep) |
 | | `sciai.msa_search` | 600 s | yes | free | PDB70 only: shallow alignments. `route.settings.database` says which ran |
-| `fold_monomer`, `fold_complex` | `japanfold.fold` (`model` boltz2) | 300 s | yes | about $0.01 | First, max 2 jobs at once, only runs if it fits `budget.usd_max` (with 0 it is skipped). No `sampling_steps`. Cannot take a supplied alignment: builds its own when `msa`/`msas` was given, none otherwise |
+| `fold_monomer`, `fold_complex` | `japanfold.fold` (`model` boltz2) | 300 s | yes | about $0.01 | First, max 2 jobs at once, only runs if it fits `budget.usd_max` (with 0 it is skipped). No `sampling_steps`. Cannot take a supplied alignment: builds its own when `msa`/`msas` was given, none otherwise. Boltz-2 lanes only: `h100.bindcraft` is not a fold lane |
 | | `nvidia.boltz2` | 300 s | no | free | Supports ligands via `lane_args` (not common) |
 | | `sciai.boltz2` | 600 s | yes | free | Protein only |
 | `inverse_fold` | `nvidia.proteinmpnn` | 180 s | no | free | |
 | | `sciai.proteinmpnn` | 900 s | yes | free | |
+| `binder_design` | `h100.bindcraft` | 7200 s | yes | free | The only binder lane. Present only when the tool is `ok` and `H100_SSH_HOST` is set. One GPU; the handler cancels its remote job |
 
-Common returns: `msa` a3m, a3m_file, depth, database. Folds: structure_file, structure_format, ptm, iptm, plddt, confidence, n_structures. `inverse_fold`: sequences, scores (lower is better), count, native.
+Common returns: `msa` a3m, a3m_file, depth, database. Folds: structure_file, structure_format, ptm, iptm, plddt, confidence, n_structures. `inverse_fold`: sequences, scores (lower is better), count, native. `binder_design`: sequences, scores (higher is better), count, structure_file, structure_format, binder_chain, iptm, ptm, plddt.
 
 **Settings.** The router applies the capability's defaults itself and sends them on every lane: `diffusion_samples` 5, `recycling_steps` 10, `sampling_steps` 50 (inverse_fold: `num_sequences` 8, `temperature` 0.1). Lane tool defaults therefore do not matter for routed steps. The effective values land in `route.settings`. Known differences that cannot be hidden: JapanFold ignores `sampling_steps`; the three Boltz-2 services are separate deployments and results can still differ run to run.
 
 **Left out, and why.**
-- `binder_design` / `backbone_design`: `nvidia.rfdiffusion_binder` and `sciai.rfdiffusion` do not unify honestly. Arguments differ (hotspots optional vs required with a target, contig and chain conventions) and so do outputs (`binder_chain`, `binder_length`, `target_chain` and `chains` as a count map exist only on nvidia; sciai renames the binder chain and returns `chains` as a list). `japanfold.design_rfd4` and `h100.bindcraft` are different algorithms with different inputs. Not routed.
+- `backbone_design`, and every binder tool other than `h100.bindcraft`: `nvidia.rfdiffusion_binder` and `sciai.rfdiffusion` do not unify honestly. Arguments differ (hotspots optional vs required with a target, contig and chain conventions) and so do outputs (`binder_chain`, `binder_length`, `target_chain` and `chains` as a count map exist only on nvidia; sciai renames the binder chain and returns `chains` as a list). `japanfold.design_rfd4` is a different algorithm. `tamarind.bindcraft`, `inxbio.bindcraft2` and `sciai.bindcraft` are untested or blocked and are not lanes. `binder_design` is only `h100.bindcraft`, and that tool is not on `fold_monomer` or `fold_complex`.
 - `free.colabfold_msa`, `free.esmatlas_fold`: keyless public services with no SLA; routing a confidential sequence to them silently would be wrong. Call them as plain tools.
 - `sciai.chai1`, `sciai.openfold3`, `rowan.cofold`, `inxbio.*`, `tamarind.*`: different models or untested/credit-metered; not the same capability as Boltz-2.
 - Lanes listed in the matrix but `untested`, `blocked` or not in the catalog are never candidates (the router only takes `ok` tools; a test enforces it for every lane).
