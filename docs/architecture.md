@@ -311,7 +311,7 @@ Empirical tool-use studies (`O12`: [arXiv:2605.24660](https://arxiv.org/abs/2605
 
 ---
 
-## 9. Status (2026-11-30)
+## 9. Status (2026-12-01)
 
 The ledger in `src/proteinrouter/flow` is the product. The live dashboard is still the older console in `static/dashboard.html`. A replacement is being designed in `designs/dashboard/index-split/` and is not wired up.
 
@@ -319,23 +319,27 @@ The ledger in `src/proteinrouter/flow` is the product. The live dashboard is sti
 
 - Step provenance: resolved args, artifact hashes, tool version, provider job id, and structure/PAE pairs locked by sample rank. A blank metric stays `not_measured`. A measured zero stays zero.
 - Content-addressed store under `runs/_cas`, and a SQLite index that can be rebuilt with `proteinrouter.flow reindex`.
-- Forks. `POST /runs/<id>/fork` copies an unchanged finished step and records `parent_run_id` and `fork_intent`.
+- Forks. `POST /runs/<id>/fork` copies an unchanged finished step and records `parent_run_id`, `fork_intent`, and an optional `branch` slug. `GET /runs/<id>/history` walks `parent_run_id` back to the root.
 - Citation-checked decisions. An empty citation, a missing contribution, or a `run:` id that is not in the index is refused. A provider quirk needs `ttl_days`. Citing a stale run is refused.
-- Invalidate. The run stays on disk, the actor and reason are stored, other runs that share its bytes are listed, and decisions that cite it are marked stale.
+- Citation rank. `GET /search` and `substrate_search` rank runs, decisions, candidates, and calibration sets. A live decision within 3 hops applies `s = s + 0.5 * (1 - s)`, then the score halves every 14 days. A stale decision adds no rank and does not carry a later hop.
+- Invalidate. The run stays on disk. Every other run that shares its artifact bytes is marked stale, with `stale_because` set to the invalidated run. Decisions that cite the invalidated run or those sharing runs are marked stale. The response includes `stale_runs`. Files stay on disk.
+- Calibration sets, versioned gate rules, and immutable panel snapshots under `runs/campaigns/<slug>/`. Version 1 has an empty diff. A later version names who entered, who exited, and a gate. A missing calibration set, or controls scored with different settings, is refused. `POST /panels` is unchanged.
+- Alias table. A display label is stored on `candidate_id`. `GET /aliases/resolve` returns that id and the full alias list. One label in a namespace cannot name two sequences.
+- Substrate `bundle`, `clone`, and `merge` on the command line. Clone checks every checksum before it writes and assigns new run ids. A merge is stored only when the resolution names every measured conflict.
 - External work. `POST /runs/external` records a finished command. `proteinrouter.flow exec` runs a command once and records it. The shell hook posts a finished Python command without running it again.
-- MCP. `proteinrouter.flow mcp` and `POST /mcp` expose the eight tools: search, visit, find a capability, validate, submit, fork, publish a decision, register an external run.
+- MCP. `proteinrouter.flow mcp` and `POST /mcp` expose eight tools: search, visit, find a capability, validate, submit, fork, publish a decision, register an external run. Search accepts kinds `run`, `decision`, `candidate`, and `calibration`.
 - Preflight warnings on validate: crop-only checks, weak Boltz-2 settings, a skipped residue range, and controls scored differently. The spec stays valid.
-- Official panels. `POST /panels` is refused unless the controls were scored with the same settings.
 - Actors. Cancel stores `cancelled_by`. Approve stores `approved_by`.
 - Admin delete. Off unless `FLOW_ALLOW_DELETE=1`. Only names in `FLOW_ADMINS` may delete, and the body must repeat the run id. Cancelled runs stay. A deleted run marks decisions that cited it stale.
-- Search. `substrate_search` and `GET /search` use SQLite FTS5. A run cited by a live decision ranks above an uncited match, and that boost fades with age.
 - Catalog gaps. `POST /catalog/gaps` records a missing capability and the fallback run.
 
 ### Not done
 
-- The new dashboard is the ledger page at `/`. It reads runs, decisions, and panels, and draws the steps under the decision. Still missing from that page: a fuller workflow than a single row of steps, the fork graph past one parent, candidate comparison, file preview, and approve or cancel that are more than the two actions.
-- A full citation rank. Search uses FTS5 plus a simple age decay. It does not yet rank candidates or calibration sets, and it does not walk a citation graph beyond the runs a decision cites.
-- Blast radius beyond the citing decision. Invalidate lists other runs that share artifact bytes. It does not mark those runs stale.
-- First-class calibration sets, panel diffs between versions, and an alias table for display names.
-- `proteinrouter.flow bundle`, clone, and merge.
-- Promoting `local.aggregation` and `local.ipsae`, and adding `local.ramachandran` and local Smith-Waterman.
+- The new dashboard is still a static study. The page at `/` is the older console.
+- List routes. There is no `GET /campaigns`, no list of calibration sets, rules, or panel versions, and no list of aliases. A caller has to already know the slug, id, or version.
+- Campaign decisions. Records under `campaigns/<slug>/` are not part of `reindex` or citation rank unless they also live in `runs/_decisions/`. `clone` does not rebuild the SQLite index, so a cloned workspace is missing from search until `reindex` is run by hand.
+- Gate `on_missing: hold` is stored and then ignored. A blank metric fails the gate. When a rule has more than one gate, a candidate who enters is attributed to the first gate.
+- Panel snapshots. Invalidate does not mark a campaign panel stale.
+- MCP does not expose history, campaign reads, or alias resolve. `bundle`, `clone`, and `merge` stay command-line operations.
+- `local.aggregation` and `local.ipsae` are not promoted, and `local.ramachandran` and local Smith–Waterman are not added.
+- Two unit tests fail on this tree. `test_real_catalog_validation_only` expects an empty runs directory, and opening the store creates `_index`. `test_spec_runs_through_engine` rejects BindCraft structure and matrix files that have no sample rank.
