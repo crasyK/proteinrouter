@@ -12,6 +12,7 @@ from proteinrouter.flow.decisions import STEP_REF_RE, cited_run
 
 _CAND_ID = re.compile(r"seq_[0-9a-f]{16}")
 _CAL_ID = re.compile(r"c-[0-9a-f]{12}")
+_CAL_SLUG = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 _CITATION_HOPS = 3
 
 
@@ -355,7 +356,7 @@ class SubstrateIndex:
     def upsert_calibration(self, record: dict[str, Any]) -> None:
         """Index one calibration set. Search refs it as ``cal:<id>``."""
         cal_id = record.get("id")
-        if not isinstance(cal_id, str) or not _CAL_ID.fullmatch(cal_id):
+        if not isinstance(cal_id, str) or not (_CAL_ID.fullmatch(cal_id) or _CAL_SLUG.fullmatch(cal_id)):
             return
         title = _first_text(record, ("name", "title")) or cal_id
         parts = [title]
@@ -374,6 +375,79 @@ class SubstrateIndex:
                 (cal_id, title, body, created),
             )
             self._sync_doc(f"cal:{cal_id}", "calibration", title, body)
+
+    def _ensure_alias_table(self) -> None:
+        self._db.execute(
+            """CREATE TABLE IF NOT EXISTS aliases (
+                namespace TEXT NOT NULL,
+                label TEXT NOT NULL,
+                candidate_id TEXT NOT NULL,
+                PRIMARY KEY (namespace, label)
+            )"""
+        )
+        self._db.execute("CREATE INDEX IF NOT EXISTS aliases_by_candidate ON aliases(candidate_id)")
+        self._db.commit()
+
+    def remember_alias(self, candidate_id: str, namespace: str, label: str) -> None:
+        """Record a display label for a candidate_id. The same label cannot move to another id."""
+        self._ensure_alias_table()
+        with self._db:
+            row = self._db.execute(
+                "SELECT candidate_id FROM aliases WHERE namespace = ? AND label = ?",
+                (namespace, label),
+            ).fetchone()
+            if row is not None:
+                if row[0] != candidate_id:
+                    raise ValueError(f"label {label!r} in namespace {namespace!r} already names {row[0]}")
+                return
+            self._db.execute(
+                "INSERT INTO aliases (namespace, label, candidate_id) VALUES (?,?,?)",
+                (namespace, label, candidate_id),
+            )
+
+    def alias_candidate(self, namespace: str, label: str) -> str | None:
+        """The candidate_id a display label currently names."""
+        self._ensure_alias_table()
+        row = self._db.execute(
+            "SELECT candidate_id FROM aliases WHERE namespace = ? AND label = ?",
+            (namespace, label),
+        ).fetchone()
+        self._db.commit()
+        return None if row is None else row[0]
+
+    def aliases_for(self, candidate_id: str) -> list[dict[str, str]]:
+        """Labels for one candidate. The join key is candidate_id."""
+        self._ensure_alias_table()
+        rows = self._db.execute(
+            "SELECT namespace, label FROM aliases WHERE candidate_id = ? ORDER BY namespace, label",
+            (candidate_id,),
+        ).fetchall()
+        self._db.commit()
+        return [{"candidate_id": candidate_id, "namespace": row[0], "label": row[1]} for row in rows]
+
+    def load_aliases(self, root: Path) -> None:
+        """Rebuild alias rows from runs/_aliases. The JSON files stay the source of truth."""
+        import json
+
+        self._ensure_alias_table()
+        with self._db:
+            self._db.execute("DELETE FROM aliases")
+        directory = Path(root) / "_aliases"
+        if not directory.is_dir():
+            return
+        for path in sorted(directory.glob("seq_*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(record, dict) or record.get("candidate_id") != path.stem:
+                continue
+            for alias in record.get("aliases") or []:
+                if not isinstance(alias, dict):
+                    continue
+                namespace, label = alias.get("namespace"), alias.get("label")
+                if isinstance(namespace, str) and isinstance(label, str):
+                    self.remember_alias(path.stem, namespace, label)
 
 
 def _age_days(created: str | None, now: datetime) -> float:
@@ -461,8 +535,11 @@ def _calibration_records(root: Path, read_json) -> list[dict[str, Any]]:
         folder = slug / "calibration_sets"
         if not folder.is_dir():
             continue
-        for path in sorted(folder.glob("c-*.json")):
-            if not _CAL_ID.fullmatch(path.stem):
+        for path in sorted(folder.glob("*.json")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            stem = path.stem
+            if not (_CAL_ID.fullmatch(stem) or _CAL_SLUG.fullmatch(stem)):
                 continue
             try:
                 record = read_json(path)
@@ -470,8 +547,12 @@ def _calibration_records(root: Path, read_json) -> list[dict[str, Any]]:
                 continue
             if not isinstance(record, dict):
                 continue
+            # A slug file is a campaign calibration set only when it names itself.
+            # A bare notes.json must not become a searchable calibration.
+            if not _CAL_ID.fullmatch(stem) and record.get("id") != stem:
+                continue
             item = dict(record)
-            item["id"] = path.stem
+            item["id"] = stem
             found.append(item)
     return found
 
@@ -506,4 +587,5 @@ def reindex(root: Path) -> int:
         index.upsert_candidate(record)
     for record in _calibration_records(root, _read_json):
         index.upsert_calibration(record)
+    index.load_aliases(root)
     return count

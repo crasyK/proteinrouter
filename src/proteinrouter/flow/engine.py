@@ -804,6 +804,41 @@ class RunStore:
             raise KeyError(panel_id)
         return record
 
+    def create_calibration_set(self, slug: str, body: dict, author: str | None) -> dict:
+        from proteinrouter.flow.campaign import create_calibration_set
+
+        return create_calibration_set(self.root, slug, body, author or "anonymous")
+
+    def calibration_set(self, slug: str, set_id: str) -> dict:
+        from proteinrouter.flow.campaign import read_calibration_set
+
+        return read_calibration_set(self.root, slug, set_id)
+
+    def create_panel_rule(self, slug: str, body: dict, author: str | None) -> dict:
+        from proteinrouter.flow.campaign import create_rule
+
+        return create_rule(self.root, slug, body, author or "anonymous")
+
+    def select_campaign_panel(self, slug: str, body: dict, author: str | None) -> dict:
+        from proteinrouter.flow.campaign import select_version
+
+        return select_version(self.root, slug, body, author or "anonymous")
+
+    def campaign_panel(self, slug: str, version: str) -> dict:
+        from proteinrouter.flow.campaign import read_panel
+
+        return read_panel(self.root, slug, version)
+
+    def add_alias(self, body: dict, author: str | None) -> dict:
+        from proteinrouter.flow.campaign import add_alias
+
+        return add_alias(self.root, self.index, body, author or "anonymous")
+
+    def resolve_alias(self, namespace: str, label: str) -> dict:
+        from proteinrouter.flow.campaign import resolve_alias
+
+        return resolve_alias(self.root, namespace, label)
+
     def record_gap(self, body: dict, author: str | None) -> dict:
         """Record a capability the catalog does not have. The fallback run must already be in the index."""
         if not isinstance(body, dict) or set(body) - {"wanted_capability", "why_existing_tools_failed", "fallback_used_run_id"}:
