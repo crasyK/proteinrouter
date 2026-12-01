@@ -461,7 +461,8 @@ def _collect(rid: str, ctx: Ctx) -> Result:
         if match:
             rc, out = _ctl("getpdb", rid, match, timeout=120)
             if rc == 0 and "ATOM" in out and len(out.encode()) <= MAX_PDB_BYTES:
-                name = f"design_{d['rank']}.pdb"
+                # model_<rank>.pdb matches provenance._RANK so each complex pairs with its own sample
+                name = f"model_{d['rank']}.pdb"
                 files[name] = out
                 rel = ctx.rel(name)
         d["structure_file"] = rel

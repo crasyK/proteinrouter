@@ -1217,7 +1217,10 @@ class HttpSemanticsTest(Base):
             # budget: nothing in the default catalog may be run for free of the per-run cap
             over = dict(good, budget={"usd_max": 10**6})
             self.assertFalse(env.req("POST", "/validate", over).json()["ok"])
-            self.assertEqual(os.listdir(env.tmp.name), [])  # validation created no run
+            # validation created no run; the store may open ledger dirs such as _index
+            root = env.tmp.name
+            runs = [name for name in os.listdir(root) if name.startswith("r-") and os.path.isdir(os.path.join(root, name))]
+            self.assertEqual(runs, [])
         finally:
             env.close()
 
