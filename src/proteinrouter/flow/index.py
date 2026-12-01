@@ -13,7 +13,9 @@ from proteinrouter.flow.decisions import STEP_REF_RE, cited_run
 _CAND_ID = re.compile(r"seq_[0-9a-f]{16}")
 _CAL_ID = re.compile(r"c-[0-9a-f]{12}")
 _CAL_SLUG = re.compile(r"[a-z][a-z0-9_-]{0,63}")
+_DECISION_ID = re.compile(r"d-[0-9a-f]{8,16}")
 _CITATION_HOPS = 3
+_NOT_DECISION_DIRS = frozenset({"rules", "panels", "calibration_sets"})
 
 
 class SubstrateIndex:
@@ -557,6 +559,52 @@ def _calibration_records(root: Path, read_json) -> list[dict[str, Any]]:
     return found
 
 
+def _campaign_decision_id(record: Any) -> str | None:
+    """The id of a campaign JSON object that should be indexed as a decision."""
+    if not isinstance(record, dict):
+        return None
+    decision_id = record.get("id")
+    if not isinstance(decision_id, str) or not _DECISION_ID.fullmatch(decision_id):
+        return None
+    if not isinstance(record.get("choice"), str) or not isinstance(record.get("reason"), str):
+        return None
+    if not isinstance(record.get("citations"), list):
+        return None
+    return decision_id
+
+
+def _campaign_decisions(root: Path, read_json, seen: set[str]) -> list[dict[str, Any]]:
+    """Decision JSON under campaigns/<slug>/ whose id was not already loaded.
+
+    A record counts when it has an id of ``d-`` plus 8 to 16 hex digits, a choice,
+    a reason, and citations. Rule files, panel files, and calibration sets do not.
+    ``seen`` holds ids already loaded from ``_decisions`` and is extended so a
+    repeated campaign id is indexed once.
+    """
+    base = root / "campaigns"
+    if not base.is_dir():
+        return []
+    found: list[dict[str, Any]] = []
+    slugs = sorted((path for path in base.iterdir() if path.is_dir() and not path.is_symlink()), key=lambda path: path.name)
+    for slug in slugs:
+        for path in sorted(slug.rglob("*.json")):
+            if path.is_symlink() or not path.is_file():
+                continue
+            parts = path.relative_to(slug).parts
+            if any(part in _NOT_DECISION_DIRS or part.startswith(".") or part == "__pycache__" for part in parts):
+                continue
+            try:
+                record = read_json(path)
+            except (OSError, ValueError, RecursionError):
+                continue
+            decision_id = _campaign_decision_id(record)
+            if decision_id is None or decision_id in seen:
+                continue
+            seen.add(decision_id)
+            found.append(record)
+    return found
+
+
 def reindex(root: Path) -> int:
     """Rebuild the index from state.json, decision files, and calibration JSON. Returns how many runs were read."""
     from proteinrouter.flow.decisions import iter_records
@@ -581,7 +629,13 @@ def reindex(root: Path) -> int:
             index.upsert(state)
             _collect_candidates(state, candidates)
             count += 1
+    loaded: set[str] = set()
     for record in iter_records(root):
+        index.upsert_decision(record)
+        decision_id = record.get("id")
+        if isinstance(decision_id, str):
+            loaded.add(decision_id)
+    for record in _campaign_decisions(root, _read_json, loaded):
         index.upsert_decision(record)
     for record in candidates.values():
         index.upsert_candidate(record)

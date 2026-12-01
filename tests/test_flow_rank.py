@@ -222,6 +222,104 @@ class ReindexRankTest(unittest.TestCase):
         self.assertEqual([hit["ref"] for hit in calibrations], ["cal:c-ffffffffffff", "cal:c-000000000001"])
         self.assertEqual(index.search("notes", "calibration", 8), [])
 
+    def test_reindex_returns_a_campaign_decision_with_no_copy_under_decisions(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        decision_id = "d-a1b2c3d4"
+        choice = "keep the pilot binder"
+        decisions = root / "campaigns" / "pilot" / "decisions"
+        decisions.mkdir(parents=True)
+        (decisions / f"{decision_id}.json").write_text(
+            json.dumps(
+                {
+                    "id": decision_id,
+                    "choice": choice,
+                    "reason": "the pilot measurement held",
+                    "citations": [{"ref": "cand:seq_0123456789abcdef", "contribution": "the binder"}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (decisions / "d-abc.json").write_text(
+            json.dumps(
+                {
+                    "id": "d-abc",
+                    "choice": "short id orphan",
+                    "reason": "too few digits",
+                    "citations": [{"ref": "run:r-000000000001", "contribution": "nope"}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (decisions / "notes.json").write_text(
+            json.dumps(
+                {
+                    "id": "d-bbbbbbbb",
+                    "choice": "missing citations orphan",
+                    "reason": "citations were left out",
+                }
+            ),
+            encoding="utf-8",
+        )
+        for folder, name, text in (
+            ("rules", "d-cccccccc", "rule file decoy"),
+            ("panels", "d-dddddddd", "panel file decoy"),
+            ("calibration_sets", "d-eeeeeeee", "calibration set decoy"),
+        ):
+            (root / "campaigns" / "pilot" / folder).mkdir(parents=True)
+            (root / "campaigns" / "pilot" / folder / f"{name}.json").write_text(
+                json.dumps(
+                    {
+                        "id": name,
+                        "choice": text,
+                        "reason": "this file is not a decision",
+                        "citations": [{"ref": "run:r-000000000001", "contribution": "nope"}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+        ledger_id = "d-0123456789ab"
+        ledger = root / "_decisions"
+        ledger.mkdir()
+        (ledger / f"{ledger_id}.json").write_text(
+            json.dumps(
+                {
+                    "id": ledger_id,
+                    "choice": "ledger copy stays",
+                    "reason": "it was already loaded",
+                    "citations": [{"ref": "run:r-000000000001", "contribution": "the run"}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (decisions / f"{ledger_id}.json").write_text(
+            json.dumps(
+                {
+                    "id": ledger_id,
+                    "choice": "campaign copy should not replace it",
+                    "reason": "a second write",
+                    "citations": [{"ref": "run:r-000000000002", "contribution": "the other run"}],
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.assertFalse((ledger / f"{decision_id}.json").exists())
+        self.assertEqual(reindex(root), 0)
+        self.assertFalse((ledger / f"{decision_id}.json").exists())
+        index = SubstrateIndex(root / "_index" / "substrate.db")
+        self.assertEqual(
+            index.search("pilot binder", "decision"),
+            [{"ref": f"dec:{decision_id}", "title": choice, "kind": "decision"}],
+        )
+        self.assertEqual(index.search("orphan", "decision"), [])
+        self.assertEqual(index.search("decoy", "decision"), [])
+        self.assertEqual(
+            index.search("ledger copy", "decision"),
+            [{"ref": f"dec:{ledger_id}", "title": "ledger copy stays", "kind": "decision"}],
+        )
+        self.assertEqual(index.search("should not replace", "decision"), [])
+
 
 class SearchKindTest(unittest.TestCase):
     def test_search_accepts_candidate_and_calibration(self):

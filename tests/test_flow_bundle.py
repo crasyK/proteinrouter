@@ -17,10 +17,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from proteinrouter.flow.__main__ import main
-from proteinrouter.flow.bundle import history
+from proteinrouter.flow.bundle import clone_bundle, export_bundle, history
 from proteinrouter.flow.cas import ContentStore
 from proteinrouter.flow.catalog import Catalog, Param, Result, Tool
 from proteinrouter.flow.engine import Executor, RunStore, SpecInvalid
+from proteinrouter.flow.index import SubstrateIndex
 from proteinrouter.flow.provenance import candidate_id
 from proteinrouter.flow.server import FlowService, make_handler
 
@@ -210,6 +211,34 @@ class BundleCloneTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("campaign directory not found", err)
         self.assertFalse((root / "no.zip").exists())
+
+    def test_clone_finds_the_cloned_run_by_name_without_a_hand_reindex(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "src"
+        name = "albumin handover"
+        _write_json(
+            root / CHILD / "state.json",
+            {"id": CHILD, "name": name, "status": "succeeded", "steps": {}},
+        )
+        _write_json(
+            root / "campaigns" / "handoff" / "decisions" / "d-0000000000ab.json",
+            {
+                "id": "d-0000000000ab",
+                "choice": "keep the handover",
+                "reason": "the run finished",
+                "citations": [{"ref": f"run:{CHILD}", "contribution": "the fold"}],
+            },
+        )
+        zip_path = Path(tmp.name) / "handoff.zip"
+        export_bundle(root, "handoff", zip_path)
+        dest = Path(tmp.name) / "dest"
+        mapping = clone_bundle(zip_path, dest)
+        index = SubstrateIndex(dest / "_index" / "substrate.db")
+        self.assertEqual(
+            index.search(name, "run"),
+            [{"ref": f"run:{mapping[CHILD]}", "title": name, "kind": "run"}],
+        )
 
 
 class BranchHistoryTest(unittest.TestCase):
