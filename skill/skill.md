@@ -35,10 +35,14 @@ POST https://protein.nedilko.tech/decisions              body {"phase", "choice"
 GET  https://protein.nedilko.tech/decisions/<id>
 POST https://protein.nedilko.tech/runs/<id>/invalidate   body {"reason": "..."}
 POST https://protein.nedilko.tech/runs/external         body {"name", "command", "exit_code", "stdout"}  records a finished script
+POST https://protein.nedilko.tech/catalog/proposals     body {"name", "summary", "reads", "returns", "fixture", "proved_by"}  proposes that script as a tool. It is not callable yet
+POST https://protein.nedilko.tech/catalog/proposals/<name>/accept   a different person accepts it. It joins the catalog as untested, with no cost and no gate
 POST https://protein.nedilko.tech/mcp                   one JSON-RPC message. Same eight tools as `python3 -m proteinrouter.flow mcp`.
 ```
 
 `/validate` runs nothing. `/runs` returns 202 with an id. Reusing an Idempotency-Key returns the same run instead of starting a second one, so retry freely. A run goes `queued`, `running`, then `succeeded`, `failed` or `cancelled` (or `waiting_approval`). Poll every 10 to 30 seconds; folding steps can take minutes.
+
+A recorded script is not a tool by itself. Propose it with the external run that recorded the script bytes, the arguments it reads, the fields it returns, and one concrete fixture. It stays out of the catalog until a different person accepts it. The accepted tool is `script.<slug>`, free, and has no approval or screening gate. It stays untested until a run calls it with the fixture arguments: the runner passes those arguments as one JSON object on stdin and expects one JSON object on stdout. A script cannot give itself a cost, an approval, or a gate.
 
 A decision is stored only when every citation names a run in the ledger and says what that run contributed. A provider quirk also needs `ttl_days`. `invalidate` keeps the run on disk, records who marked it stale, and marks decisions that cite it stale. `/validate` adds warnings for a crop-only check, weak Boltz-2 settings, a skipped residue range, and controls scored differently. Those warnings still leave the spec valid. `POST /panels` is refused unless the controls were scored with the same settings.
 
@@ -142,6 +146,7 @@ A step may name a `capability` instead of a `tool` (exactly one of the two). The
 | `fold_monomer` | `japanfold.fold` (300s) > `nvidia.boltz2` (300s) > `sciai.boltz2` (600s) | `structure_file`, `structure_format`, `ptm`, `iptm`, `plddt`, `confidence`, `n_structures` |
 | `fold_complex` | `japanfold.fold` (300s) > `nvidia.boltz2` (300s) > `sciai.boltz2` (600s) | `structure_file`, `structure_format`, `ptm`, `iptm`, `plddt`, `confidence`, `n_structures` |
 | `inverse_fold` | `nvidia.proteinmpnn` (180s) > `sciai.proteinmpnn` (900s) | `sequences`, `scores`, `count`, `native` |
+| `binder_design` | `h100.bindcraft` (7200s) | `sequences`, `scores`, `count`, `structure_file`, `structure_format`, `binder_chain`, `iptm`, `ptm`, `plddt` |
 
 Arguments (defaults applied by the router, so every lane gets the same settings). Reference only the common returns and `route`; lane-specific extras are not guaranteed.
 
@@ -149,14 +154,15 @@ Arguments (defaults applied by the router, so every lane gets the same settings)
 - `fold_monomer`: Fold ONE protein chain with Boltz-2 (confidence scores and an mmCIF). `sequence` (string; required): one protein sequence; `msa` (string; optional): optional A3M text for the chain (from the `msa` capability); JapanFold builds its own when this is given; `sampling_steps` (integer; default 50; max 200): diffusion steps (JapanFold has no such control and ignores it); `recycling_steps` (integer; default 10; max 10): recycling steps; `diffusion_samples` (integer; default 5; max 5): structures to sample
 - `fold_complex`: Fold a complex of up to 8 protein chains with Boltz-2 (no ligands: pin nvidia.boltz2 with lane_args for those). `chains` (json; required): object of chain id to sequence, e.g. {"A": "SEQ", "B": "SEQ"}; `msas` (json; optional): optional object of chain id to A3M text; JapanFold builds its own alignment when this is given; `sampling_steps` (integer; default 50; max 200): diffusion steps (JapanFold has no such control and ignores it); `recycling_steps` (integer; default 10; max 10): recycling steps; `diffusion_samples` (integer; default 5; max 5): structures to sample
 - `inverse_fold`: ProteinMPNN: design new sequences for an existing backbone. `structure` (structure; required): `pdb:7DJN`, a `structure_file` from an earlier step (mmCIF is converted), or inline PDB text; `chain` (string; optional): keep and redesign only this chain, e.g. A; `residues` (string; optional): keep only this residue range, e.g. 4-60; `num_sequences` (integer; default 8; max 32): sequences to design; `temperature` (number; default 0.1): sampling temperature
+- `binder_design`: Design protein binders against a target structure with BindCraft. `target` (structure; required): target structure (`pdb:7DJN`, a structure_file, or inline PDB); `chain` (string; default "A"): target chain; `residues` (string; optional): keep only this residue range, e.g. 4-120; `hotspots` (list; optional): target residues the binder should touch, e.g. ["A56"]; `min_length` (integer; default 65; max 250): shortest binder, residues; `max_length` (integer; default 120; max 250): longest binder, residues; `n_designs` (integer; default 5; max 30): accepted designs to stop after
 
-- `route`: `"fast"` (default: healthy lanes in the order above) or `"pin:<tool name>"` (exactly that lane, no failover; the name must be one of the capability's lanes).
+- `route`: `"fast"` (default: healthy lanes in the order above, skipping any lane this machine has not configured; `FLOW_LANE_ORDER` replaces that order when set) or `"pin:<tool name>"` (exactly that lane, no failover; the name must be one of the capability's lanes and configured here).
 - `lane_args`: optional `{"<tool name>": {...}}` extras for one lane (for example `ligands` for `nvidia.boltz2`). They apply only to that lane, so a failover lane runs without them; pin the lane if they matter. No references inside `lane_args`.
 - Failover: a retryable failure (HTTP 429, 5xx, timeout, the lane's deadline, connection error, empty output, lane credentials) cancels that attempt and moves to the next lane. A caller's mistake (bad argument, other 4xx) fails the step at once and is not retried elsewhere. If every lane fails, the step fails and lists each lane's error.
 - A lane that failed three times in 10 minutes is skipped for 10 minutes (then probed once). If every lane is skipped they are tried anyway.
 - Budget: each lane actually started is charged at that tool's cost, so `budget.usd_max` still holds. A lane that does not fit the remaining budget is skipped. Folds try JapanFold first (reliability) and spill to the free lanes when its two job slots are busy.
 - Every routed output has `route`: `{capability, lane, attempts: [{lane, status, seconds, error?}], failed_over, settings}`. `settings` are the effective model settings (for Boltz-2: diffusion_samples, recycling_steps, sampling_steps) and may differ by lane: say which lane ran when you report a result. The `msa` lanes search different databases (`settings.database`).
-- Not routable yet, still plain tools: binder backbone design, BindCraft, nanobody design, scoring. JapanFold cannot take a supplied alignment: it builds its own when `msa` or `msas` is given.
+- Not routable yet, still plain tools: RFdiffusion binder design, Tamarind, InXBio and SciAI BindCraft, nanobody design, scoring. `binder_design` is only `h100.bindcraft`. JapanFold cannot take a supplied alignment: it builds its own when `msa` or `msas` is given.
 
 ## Tools you can use
 
@@ -323,7 +329,7 @@ Returns (reference as `${steps.<id>.<field>}`):
 Cost: free tier, rate limited.
 Note: Does not fail the step when sequences are redundant; read `ok`. `pairs` lists all n(n-1)/2 comparisons (at most 1,770 for 60 sequences, about 150 KB of JSON), far under the per-step data cap.
 
-### `local.aggregation`  *(untested, risk: low: pure local arithmetic on its inputs; no network or provider; formulas re-implemented from published constants but not compared against a reference output)*
+### `local.aggregation`
 Aggregation-propensity PREDICTOR, free and local (pure Python, no GPU, no network). Not a measured aggregation or solubility result. From a sequence (or a chain of a structure) it runs the AGGRESCAN sequence method (Conchillo-Sole 2007: per-residue a3v scale of de Groot 2005, window-averaged a4v profile, hot spots = >=5 consecutive residues above HST -0.02 without proline). From a structure (method a3d, the default for a structure) it runs Aggrescan3D (Zambrano 2015: scale x exposure x neighbours within 10 A) with a pure-Python Shrake-Rupley relative SASA; no FoldX minimisation first. Returns per-residue scores, headline total/mean/max, hot spots or the worst regions, and a summary. Use it to rank or filter designs; higher score = more aggregation-prone. Free.
 
 Arguments:
@@ -358,9 +364,9 @@ Returns (reference as `${steps.<id>.<field>}`):
   - `results`: with `sequences`: one result per sequence in the same shape; `count`, `mean_scores` and `n_hot_spots` are parallel lists
 
 Cost: free tier, rate limited.
-Note: A propensity PREDICTOR from published scales, never a measurement. No reference output (web server or Aggrescan3D run) was available to compare against, so absolute numbers are unverified; compare designs against each other, not against thresholds. aggrescan1d: the a3v values come from the psico reimplementation (16 of 20 cross-checked against the Aggrescan3D matrix); HST -0.02 is the web server's value. a3d: SASA is a Shrake-Rupley approximation of the authors' Lee-Richards (a few RSA points off near the 10 % cut-off) and no FoldX repair is applied; a structure with more than 12,000 protein atoms in scope is refused. Non-standard residues are skipped. A chain of a complex is scored as a free protein unless in_complex is true.
+Note: A propensity PREDICTOR from published scales, never a measurement. No reference output (web server or Aggrescan3D run) was available to compare against, so absolute numbers are unverified; compare designs against each other, not against thresholds. aggrescan1d: the a3v values come from the psico reimplementation (16 of 20 cross-checked against the Aggrescan3D matrix); HST -0.02 is the web server's value. a3d: SASA is a Shrake-Rupley approximation of the authors' Lee-Richards (a few RSA points off near the 10 % cut-off) and no FoldX repair is applied; a structure with more than 12,000 protein atoms in scope is refused. Non-standard residues are skipped. A chain of a complex is scored as a free protein unless in_complex is true. Checked on synthetic sequences and backbone models against the published a3v scale and hot-spot rule.
 
-### `local.ipsae`  *(untested, risk: medium: formula cross-checked against the Dunbrack reference script on synthetic AF3-style input only; no real JapanFold or Boltz PAE file has been run through the flow engine yet (japanfold.fold with `write_pae: true` now returns `pae_file`, untested live))*
+### `local.ipsae`
 ipSAE interface score (Dunbrack) of a binder/target complex from the predictor's PAE matrix and structure: ipsae in both directions and their max, d0chn/d0dom variants, PAE-based ipTM, interface residue counts, pDockQ, pDockQ2 and LIS. Free, CPU only. A confidence score, not measured binding.
 
 Arguments:
@@ -399,7 +405,54 @@ Returns (reference as `${steps.<id>.<field>}`):
   - `metric_note`: ipSAE is predicted confidence, not measured binding
 
 Cost: free tier, rate limited.
-Note: A predicted-confidence metric, not measured binding: it scores how sure the structure predictor is about the relative placement of the two chains. Port of DunbrackLab/IPSAE ipsae.py v4 (Dunbrack 2025, bioRxiv 10.1101/2025.02.10.637595), pure Python, no GPU, no network. ipsae(1->2) is the largest, over aligned residues i of chain 1, of the mean of 1/(1+(PAE[i][j]/d0)^2) over the residues j of chain 2 with PAE[i][j] < pae_cutoff (strict); d0 = 1.24 (L-15)^(1/3) - 1.8 with a minimum of 1.0, where L (the reference's three variants) is the chain-pair size (d0chn), the number of interface residues of both chains (d0dom), or, per aligned residue, the number of chain-2 residues under the cutoff (d0res, the reference's headline ipSAE). PAE is read as the reference reads it: row i = residue j's error when aligned on i, so the binder->target value uses the binder rows. The reference exposes the three variants side by side rather than as a choice, so this tool does the same; the PAE cutoff (10) and distance cutoff (15 A, used only for the `*_within_dist` interface counts) are its two command-line numbers. pDockQ, pDockQ2 and LIS follow the reference formulas; the reference reads pLDDT from the model's confidence file, this tool from the B-factor column of the structure (the same numbers for AF2/AF3 files; for Boltz the reference multiplies by 100 when the maximum is <= 1, so does this tool), and returns null for pdockq/pdockq2 when the column does not look like pLDDT. `ipsae_min` (smaller of the two directions) is NOT in the reference; it is added because panel rules quote an ipSAE_min. Where this differs from the reference: protein chains only (a nucleic-acid chain is refused), first model and first alt-loc only, a residue without CB uses its CA for distances, and the ipTM from the predictor's own summary file is not an input (the `iptm_d0chn` here is the reference's PAE-based ipTM, no cutoff). The PAE and the structure must come from the same prediction. A PAE with ligand-atom rows is cut to the residues the way the reference does (one token per CA; ligand atoms dropped). japanfold.fold with `write_pae: true` (boltz2) now returns `pae_file`, which this tool reads as `file:<pae_file>`; that path is still untested live, no real PAE file has been run through the flow engine yet.
+Note: A predicted-confidence metric, not measured binding: it scores how sure the structure predictor is about the relative placement of the two chains. Port of DunbrackLab/IPSAE ipsae.py v4 (Dunbrack 2025, bioRxiv 10.1101/2025.02.10.637595), pure Python, no GPU, no network. ipsae(1->2) is the largest, over aligned residues i of chain 1, of the mean of 1/(1+(PAE[i][j]/d0)^2) over the residues j of chain 2 with PAE[i][j] < pae_cutoff (strict); d0 = 1.24 (L-15)^(1/3) - 1.8 with a minimum of 1.0, where L (the reference's three variants) is the chain-pair size (d0chn), the number of interface residues of both chains (d0dom), or, per aligned residue, the number of chain-2 residues under the cutoff (d0res, the reference's headline ipSAE). PAE is read as the reference reads it: row i = residue j's error when aligned on i, so the binder->target value uses the binder rows. The reference exposes the three variants side by side rather than as a choice, so this tool does the same; the PAE cutoff (10) and distance cutoff (15 A, used only for the `*_within_dist` interface counts) are its two command-line numbers. pDockQ, pDockQ2 and LIS follow the reference formulas; the reference reads pLDDT from the model's confidence file, this tool from the B-factor column of the structure (the same numbers for AF2/AF3 files; for Boltz the reference multiplies by 100 when the maximum is <= 1, so does this tool), and returns null for pdockq/pdockq2 when the column does not look like pLDDT. `ipsae_min` (smaller of the two directions) is NOT in the reference; it is added because panel rules quote an ipSAE_min. Where this differs from the reference: protein chains only (a nucleic-acid chain is refused), first model and first alt-loc only, a residue without CB uses its CA for distances, and the ipTM from the predictor's own summary file is not an input (the `iptm_d0chn` here is the reference's PAE-based ipTM, no cutoff). The PAE and the structure must come from the same prediction. A PAE with ligand-atom rows is cut to the residues the way the reference does (one token per CA; ligand atoms dropped). japanfold.fold with `write_pae: true` (boltz2) returns `pae_file`, which this tool reads as `file:<pae_file>`. The handler is checked on synthetic PAE matrices that follow the Dunbrack formula; a live provider file has not been the fixture.
+
+### `local.ramachandran`
+Backbone Ramachandran check from N, CA and C. Each scored residue is favored, allowed, or an outlier. Free, and not a MolProbity contour.
+
+Arguments:
+  - `structure` (structure; required): PDB or mmCIF: `file:<run path>`, a structure_file from an earlier step, or inline text
+  - `chain` (string; optional): score only this chain; omit to score every protein chain
+  - `per_residue` (boolean; default true): include phi, psi and class for each scored residue
+
+Returns (reference as `${steps.<id>.<field>}`):
+  - `chains`: chain ids scored
+  - `n_residues`: protein residues with a CA
+  - `n_scored`: residues with both phi and psi
+  - `n_favored`: residues in a favored box
+  - `n_allowed`: residues in the wider allowed box
+  - `n_outlier`: residues outside both boxes
+  - `outlier_fraction`: n_outlier / n_scored
+  - `residues`: per residue: {id, aa, phi, psi, class}; omitted when per_residue is false
+  - `note`: what the boxes are and are not
+
+Cost: free tier, rate limited.
+Note: Phi is C(previous)-N-CA-C and psi is N-CA-C-N(next). A residue without both angles is not scored. The boxes are a simple favored/allowed split, wider for glycine and narrower in phi for proline. They are not MolProbity.
+
+### `local.identity`
+Smith–Waterman local alignment of two protein sequences. Reports the aligned identity, not a global identity. Free.
+
+Arguments:
+  - `query` (string; required): one amino-acid sequence, 1 to 2000 residues
+  - `target` (string; required): the sequence to align it against, 1 to 2000 residues
+
+Returns (reference as `${steps.<id>.<field>}`):
+  - `identity`: matches / alignment columns, 0 to 1
+  - `matches`: identical columns
+  - `alignment_length`: columns in the local alignment, including gaps
+  - `score`: Smith–Waterman score (match +2, mismatch -1, gap -2)
+  - `query_start`: first query residue in the alignment, 1-based
+  - `query_end`: last query residue in the alignment, 1-based
+  - `target_start`: first target residue in the alignment, 1-based
+  - `target_end`: last target residue in the alignment, 1-based
+  - `query_aligned`: query side of the alignment, gaps as -
+  - `target_aligned`: target side of the alignment, gaps as -
+  - `query_length`: query residues
+  - `target_length`: target residues
+  - `note`: local alignment, not global
+
+Cost: free tier, rate limited.
+Note: Local alignment only. A shared motif scores high even when the rest of the two sequences disagree. Identity counts a gap column, so a gappy alignment is lower than the same matches over a gap-free span.
 
 ### `local.self_consistency`
 Design-vs-prediction self-consistency: superpose a refolded (predicted) complex on the designed complex using the target chain, then report the binder RMSD without refitting, the whole-complex RMSD after a global fit, and per-residue binder deviations. Pure local geometry (Kabsch superposition, sequence alignment when numbering differs). Free.

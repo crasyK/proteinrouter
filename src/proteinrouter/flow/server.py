@@ -16,6 +16,7 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     GET  /runs/<id>/steps/<sid>    one step's output data
     GET  /runs/<id>/files          artifact names
     GET  /runs/<id>/files/<path>   one artifact
+    GET  /runs/<id>/archive        those artifacts as one zip
     POST /runs/<id>/approve        body {"step": "<sid>"}  records the token name on approved_by
     POST /runs/<id>/cancel         records the token name on cancelled_by
     POST /runs/<id>/fork           body {"name"?, "fork_intent"?, "branch"?, "args"?: {step id: {arg: value}}}
@@ -28,6 +29,9 @@ dashboard page at / and /dashboard (static, holds no data). Everything else need
     POST /runs/<id>/delete         body {"confirm": "<the same run id>"}  admin only, off unless FLOW_ALLOW_DELETE=1
     GET  /search?q=                citation-weighted search of runs, decisions, candidates, and calibration sets
     POST /catalog/gaps             body {wanted_capability, why_existing_tools_failed, fallback_used_run_id?}
+    GET  /catalog/proposals        recorded scripts proposed as tools; a proposal is not callable
+    POST /catalog/proposals        body {name, summary, reads, returns, fixture, proved_by}
+    POST /catalog/proposals/<name>/accept   a different person accepts it; it stays untested until a fixture run passes
     POST /panels                   name a candidate set as the official panel; refused when controls do not match
     GET  /panels/<id>              one official panel
     GET  /campaigns                slugs from directory names under runs/campaigns
@@ -63,9 +67,11 @@ import re
 import select
 import socket
 import sys
+import tempfile
 import threading
 import time
 import traceback
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote
@@ -155,6 +161,7 @@ ROUTES = {
     "step": (False, ("GET",)),
     "files": (False, ("GET",)),
     "file": (False, ("GET",)),
+    "archive": (False, ("GET",)),
     "approve": (False, ("POST",)),
     "cancel": (False, ("POST",)),
     "fork": (False, ("POST",)),
@@ -169,6 +176,9 @@ ROUTES = {
     "delete": (False, ("POST",)),
     "search": (False, ("GET",)),
     "gaps": (False, ("POST",)),
+    "proposals": (False, ("GET", "POST")),
+    "proposal": (False, ("GET",)),
+    "proposal_accept": (False, ("POST",)),
     "calibration_sets": (False, ("GET", "POST")),
     "calibration_set": (False, ("GET",)),
     "campaign_rules": (False, ("GET", "POST")),
@@ -200,6 +210,12 @@ def _route(segs: list[str]):
         return "panel", [segs[1]]
     if n == 2 and segs == ["catalog", "gaps"]:
         return "gaps", []
+    if segs[0] == "catalog" and n == 2 and segs[1] == "proposals":
+        return "proposals", []
+    if segs[0] == "catalog" and n == 3 and segs[1] == "proposals":
+        return "proposal", [segs[2]]
+    if segs[0] == "catalog" and n == 4 and segs[1] == "proposals" and segs[3] == "accept":
+        return "proposal_accept", [segs[2]]
     if segs[0] == "aliases" and n == 2 and segs[1] == "resolve":
         return "alias_resolve", []
     if segs[0] == "campaigns" and n >= 3:
@@ -223,6 +239,8 @@ def _route(segs: list[str]):
         return "external", []
     if n == 2:
         return "run", [segs[1]]
+    if n == 3 and segs[2] == "archive":
+        return "archive", [segs[1]]
     if n == 3 and segs[2] in _RUN_SUB:
         return _RUN_SUB[segs[2]], [segs[1]]
     if n == 4 and segs[2] == "steps":
@@ -779,18 +797,33 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
         def r_healthz(self):
             self._send(200, {"ok": True, "catalog_version": catalog.version, "spec_version": specmod.SPEC_VERSION})
 
+        def _skill_bytes(self) -> bytes:
+            return skillgen.render(catalog, public_url, store.max_run_usd).encode()
+
         def r_skill(self):
-            self._send(200, cached("skill", lambda: skillgen.render(catalog, public_url, store.max_run_usd).encode()), "text/markdown")
+            if any(name.startswith("script.") for name in catalog.tools):
+                self._send(200, self._skill_bytes(), "text/markdown")
+            else:
+                self._send(200, cached("skill", self._skill_bytes), "text/markdown")
 
         def r_skill_view(self):
             # same file as /skill.md, but text/plain so a browser shows it instead of downloading it
-            self._send(200, cached("skill", lambda: skillgen.render(catalog, public_url, store.max_run_usd).encode()), "text/plain")
+            if any(name.startswith("script.") for name in catalog.tools):
+                self._send(200, self._skill_bytes(), "text/plain")
+            else:
+                self._send(200, cached("skill", self._skill_bytes), "text/plain")
 
         def r_schema(self):
             self._send(200, cached("schema", lambda: json.dumps(specmod.SPEC_SCHEMA, indent=1).encode()))
 
         def r_catalog(self):
-            self._send(200, cached("catalog", lambda: json.dumps(skillgen.catalog_json(catalog), indent=1).encode()))
+            def make():
+                return json.dumps(skillgen.catalog_json(catalog), indent=1).encode()
+
+            if any(name.startswith("script.") for name in catalog.tools):
+                self._send(200, make())
+            else:
+                self._send(200, cached("catalog", make))
 
         def r_validate(self, body):
             spec, inputs = self._split(body)
@@ -1042,6 +1075,29 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
                     self.wfile.write(chunk)
                     sent += len(chunk)
 
+        def r_archive(self, run_id):
+            tmp = tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024)
+            with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+                for rel in store.files(run_id):
+                    try:
+                        path = store.file(run_id, rel)
+                    except KeyError:
+                        continue
+                    archive.write(path, arcname=rel)
+            tmp.seek(0, io.SEEK_END)
+            size = tmp.tell()
+            tmp.seek(0)
+            self._headers(200, "application/zip", size, {"Content-Disposition": f'attachment; filename="{run_id}.zip"'})
+            sent = 0
+            while not self._head and sent < size:
+                chunk = tmp.read(min(65536, size - sent))
+                if not chunk:
+                    self.close_connection = True
+                    return
+                self.wfile.write(chunk)
+                sent += len(chunk)
+            tmp.close()
+
         def r_approve(self, run_id, body):
             step = body.get("step") if isinstance(body, dict) else None
             if not isinstance(step, str):
@@ -1212,6 +1268,39 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             except ValueError as exc:
                 raise _HttpError(400, str(exc)) from None
             self._send(201, {"id": record["id"], "wanted_capability": record["wanted_capability"]})
+
+        def r_proposals(self, body=None):
+            from proteinrouter.flow.proposals import list_proposals, propose
+
+            if self.command in ("GET", "HEAD"):
+                self._send(200, {"proposals": list_proposals(store.root)})
+                return
+            if not isinstance(body, dict):
+                raise _HttpError(400, "body must be a JSON object")
+            try:
+                record = propose(store, body, self._owner)
+            except ValueError as exc:
+                raise _HttpError(400, str(exc)) from None
+            self._send(201, record)
+
+        def r_proposal(self, name):
+            from proteinrouter.flow.proposals import list_proposals
+
+            found = next((item for item in list_proposals(store.root) if item["name"] == name), None)
+            if found is None:
+                raise KeyError(name)
+            self._send(200, found)
+
+        def r_proposal_accept(self, name, body=None):
+            from proteinrouter.flow.proposals import accept
+
+            if body not in (None, {}):
+                raise _HttpError(400, "accept takes no fields")
+            try:
+                record = accept(store, name, self._owner)
+            except ValueError as exc:
+                raise _HttpError(400, str(exc)) from None
+            self._send(200, record)
 
         def r_delete(self, run_id, body=None):
             import os

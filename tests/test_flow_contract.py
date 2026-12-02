@@ -206,7 +206,7 @@ class ContractTest(unittest.TestCase):
     def test_run_state_and_steps(self):
         m = json.loads(self.m(f"/runs/{next(iter(self.mock.runs))}")[2])
         mock_states = [json.loads(self.m(f"/runs/{rid}")[2]) for rid in self.mock.runs]
-        demo_states = [s for s in mock_states if s["name"].endswith("(synthetic demo)")]
+        demo_states = [s for s in mock_states if s.get("demo") is True]
         self.assertEqual(len(demo_states), 9)
         mock_states = [s for s in mock_states if s not in demo_states]  # the demo runs carry routed-step keys the plain test runs never have
         top = set().union(*(set(s) for s in mock_states))

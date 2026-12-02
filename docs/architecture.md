@@ -244,6 +244,7 @@ When an agent needs a custom Python calculation (a contact script, a charge curv
 - **`POST /runs/external`** registers work that already happened: `command`, `script_cas`, environment, `input_cas[]`, `output_cas[]`, and per-candidate metrics. It does not re-run the script.
 - **Agent hook.** A project hook on the coding agent's shell tool watches finished commands. If the command ran Python and was not `proteinrouter exec`, the hook registers that finished result itself: script hash, argv, exit code, and the stdout already in the tool result. It does not run the script a second time. If the server is unreachable, the hook appends one line telling the agent to register the run. The hook ships with the repo so a teammate's agent installs it with the project, rather than each session inventing the reminder.
 - **`POST /catalog/gaps`:** Structured endpoint for agents to log `{wanted_capability, why_existing_tools_failed, fallback_used_run_id}` so the team lead sees exactly which local/GPU wrappers to promote into `catalog.py`.
+- **Script proposals.** `POST /catalog/proposals` names a succeeded external script (`name` `script.<slug>`, summary, `reads`, `returns`, a concrete `fixture`, and `proved_by`). The file lands under `runs/_proposals/` as **proposed**. A spec cannot call it. A different person accepts it with `POST /catalog/proposals/<name>/accept`. It then appears in the catalog as **untested**, with cost 0, `requires_approval` false, and no gate. The runner writes the recorded bytes to the step directory and runs them with `python -I`, passing the step arguments as one JSON object on stdin. Stdout must be one JSON object with the declared fields. The child process does not receive API keys. A later run whose arguments are the fixture marks the tool `ok`. The person who proposed it cannot accept it, and the body cannot set a cost, an approval, or a gate.
 
 #### F. Calibration Sets & Versioned Panel Rules
 - **`CalibrationSet`:** First-class list of known positive binders (e.g., `ALB8`, `1TF0` ABD) and negative controls with expected behavior. Any scorer step can bind `calibration_set_id`, enforcing **matched model settings** (`diffusion_samples`, `recycling_steps`, `use_msa`) between candidates and controls.
@@ -311,9 +312,9 @@ Empirical tool-use studies (`O12`: [arXiv:2605.24660](https://arxiv.org/abs/2605
 
 ---
 
-## 9. Status (2026-12-01)
+## 9. Status (2026-12-02)
 
-The ledger in `src/proteinrouter/flow` is the product. The live dashboard is still the older console in `static/dashboard.html`. A replacement is being designed in `designs/dashboard/index-split/` and is not wired up.
+The ledger in `src/proteinrouter/flow` is the product. The page at `/` is the ledger dashboard in `static/dashboard.html`.
 
 ### Done
 
@@ -333,8 +334,6 @@ The ledger in `src/proteinrouter/flow` is the product. The live dashboard is sti
 - Actors. Cancel stores `cancelled_by`. Approve stores `approved_by`.
 - Admin delete. Off unless `FLOW_ALLOW_DELETE=1`. Only names in `FLOW_ADMINS` may delete, and the body must repeat the run id. Cancelled runs stay. A deleted run marks decisions that cited it stale.
 - Catalog gaps. `POST /catalog/gaps` records a missing capability and the fallback run.
-
-### Not done
-
-- The new dashboard is still a static study. The page at `/` is the older console.
-- `local.aggregation` and `local.ipsae` are not promoted, and `local.ramachandran` and local Smith–Waterman are not added.
+- Script proposals. A succeeded external script can be proposed as `script.<slug>`. It is not callable until a different person accepts it. The accepted tool has no cost, no approval, and no gate, and it stays untested until a run uses its fixture.
+- Local scorers. `local.aggregation` and `local.ipsae` are `ok` on synthetic fixtures. `local.ramachandran` and Smith–Waterman `local.identity` are pure-Python tools in the catalog.
+- Ledger dashboard. `/` and `/dashboard` serve `static/dashboard.html`. It lists runs, draws the fork tree and the workflow, and downloads a run as a zip. `protein.nedilko.tech` still fronts the justbond process, so that hostname does not serve this page yet.

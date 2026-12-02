@@ -138,8 +138,10 @@ class WrittenStoreTest(unittest.TestCase):
             state = json.loads((d / "state.json").read_text())
             self.assertIs(state["demo"], True)
             self.assertEqual(list(state).index("demo"), list(state).index("kind") + 1)
-            self.assertEqual(set(state), {"id", "name", "kind", "demo", "status", "submitted_by", "created", "started", "finished", "error", "spent_usd", "calls", "budget_usd",
-                                          "est_cost_usd", "approved", "steps", "warnings"})
+            required = {"id", "name", "kind", "demo", "status", "submitted_by", "created", "started", "finished", "error", "spent_usd", "calls", "budget_usd",
+                        "est_cost_usd", "approved", "steps", "warnings"}
+            self.assertTrue(required <= set(state), required - set(state))
+            self.assertFalse(set(state) - required - {"parent_run_id", "fork_intent", "branch"})
             self.assertEqual(norm(state), norm(demo_runs.state_json(run)))
             self.assertEqual(json.loads((d / "spec.json").read_text()), run["spec"])
             self.assertEqual(json.loads((d / "inputs.json").read_text()), run["inputs"])
@@ -197,7 +199,7 @@ class WrittenStoreTest(unittest.TestCase):
             want = mock_rows[row["id"]]
             self.assertEqual(set(row), set(want), "the same keys as the mock (their order in a JSON object carries no meaning)")
             self.assertEqual((row["demo"], row["kind"], row["name"], row["status"], row["error"], row["submitted_by"]),
-                             (True, want["kind"], want["name"], want["status"], want["error"], "demo"))
+                             (True, want["kind"], want["name"], want["status"], want["error"], want["submitted_by"]))
             self.assertEqual((row["items_done"], row["items_total"], row["steps_done"], row["steps_total"], row["spent_usd"], row["budget_usd"]),
                              (want["items_done"], want["items_total"], want["steps_done"], want["steps_total"], want["spent_usd"], want["budget_usd"]))
             self.assertEqual(row["status"], STATUS.get(next(k for k, v in demo_runs.DEMO_IDS.items() if v == row["id"]), "succeeded"))

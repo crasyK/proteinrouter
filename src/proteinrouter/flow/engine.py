@@ -305,6 +305,9 @@ class RunStore:
         self._cache: dict[str, tuple[tuple[int, int], dict]] = {}
         self._decision_lock = threading.Lock()
         self.index = SubstrateIndex(self.root / "_index" / "substrate.db")
+        from proteinrouter.flow.proposals import load_accepted
+
+        load_accepted(self.catalog, self.root)
         self.bus = EventBus(
             self.root, self.limits.events_ring, self.limits.events_max_bytes, _scrub, self.limits.max_log_events_per_run
         )
@@ -580,6 +583,16 @@ class RunStore:
                     s = self._read_state(self.root / run_id)
                     summary = {k: s.get(k) for k in ("id", "name", "kind", "status", "submitted_by", "created", "finished", "spent_usd", "budget_usd", "error")}
                     summary["demo"] = s.get("demo") is True
+                    if s.get("parent_run_id"):
+                        summary["parent_run_id"] = s["parent_run_id"]
+                    if s.get("fork_intent"):
+                        summary["fork_intent"] = s["fork_intent"]
+                    if s.get("branch"):
+                        summary["branch"] = s["branch"]
+                    if s.get("stale") is True:
+                        summary["stale"] = True
+                        if isinstance(s.get("stale_reason"), str) and s["stale_reason"]:
+                            summary["stale_reason"] = s["stale_reason"]
                     steps = [x for x in s["steps"].values() if isinstance(x, dict)]
                     summary.update(
                         items_done=sum(x.get("items_done") or 0 for x in steps if isinstance(x.get("items_done"), int)),
@@ -1317,6 +1330,12 @@ class Executor:
                     state["steps"][other]["status"] = "skipped"
         return self._finish(state, save, log, "failed", f"step {sid}: {message}")
 
+    def _note_script_fixture(self, name: str, args: dict) -> None:
+        """An accepted script tool becomes ok only when this step used its fixture."""
+        from proteinrouter.flow.proposals import note_fixture
+
+        note_fixture(self.store, name, args)
+
     def _timeout(self, step: dict, tool: Tool) -> float:
         wanted = step.get("timeout_s") or getattr(tool, "timeout_s", None) or self.limits.step_timeout_s
         return float(min(wanted, self.limits.max_step_timeout_s))
@@ -1354,6 +1373,7 @@ class Executor:
                         st.update(status="done", finished=now())
                         self._note_provenance(st, tool.name, args, result.data, stored, None)
                         save()
+                    self._note_script_fixture(tool.name, args)
                     self._emit(rid, "step.finished", sid, tool=tool.name, map=False, duration_s=self._step_seconds(rid, sid))
                 else:
                     try:

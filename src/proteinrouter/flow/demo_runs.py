@@ -37,7 +37,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 SPEC_DIR = ROOT / "designs" / "hsa_replication"
 KINDS_DIR = ROOT / "designs" / "run_kinds"
-DEMO_TAG = "(synthetic demo)"
 REFERENCE_NOW = 1795000000.0  # build_demo_runs() without `now`: a fixed instant, so the result is reproducible
 
 DEMO_IDS = {
@@ -49,15 +48,27 @@ DEMO_KINDS = {
     "calfail": "validation", "ipsae": "validation", "comparison3": "generator-comparison", "failed": "generation-cycle", "cancelled": "validation",
 }
 DEMO_NAMES = {
-    "validation": f"hsa-binder-validation {DEMO_TAG}",
-    "generation": f"hsa-site1-rfd4-cycle {DEMO_TAG}",
-    "comparison": f"rfd4 vs rfd3+proteinmpnn {DEMO_TAG}",
-    "metal": f"zinc site A: arms with and without Zn {DEMO_TAG}",
-    "calfail": f"validation: calibration fails {DEMO_TAG}",
-    "ipsae": f"ipTM looks fine, ipSAE collapsed {DEMO_TAG}",
-    "comparison3": f"rfd4 vs rfd3+mpnn vs bindcraft {DEMO_TAG}",
-    "failed": f"generation cycle: fold too long {DEMO_TAG}",
-    "cancelled": f"validation: cancelled mid-fold {DEMO_TAG}",
+    "validation": "hsa-binder-validation",
+    "generation": "hsa-site1-rfd4-cycle",
+    "comparison": "rfd4 vs rfd3+proteinmpnn",
+    "metal": "zinc site A: arms with and without Zn",
+    "calfail": "validation: calibration fails",
+    "ipsae": "ipTM looks fine, ipSAE collapsed",
+    "comparison3": "rfd4 vs rfd3+mpnn vs bindcraft",
+    "failed": "generation cycle: fold too long",
+    "cancelled": "validation: cancelled mid-fold",
+}
+# Who ran it, and which run it was forked or cloned from. The demo flag stays on the record; the name does not say "demo".
+LINEAGE = {
+    "generation": {"by": "mark"},
+    "comparison": {"by": "ada", "parent": "generation", "branch": "rfd3", "intent": "same_question_swap_generator"},
+    "comparison3": {"by": "bene", "parent": "comparison", "branch": "bindcraft", "intent": "same_question_add_arm"},
+    "failed": {"by": "ada", "parent": "generation", "branch": "long-sequence", "intent": "same_question_swap_input"},
+    "metal": {"by": "kai", "parent": "generation", "branch": "zinc-site", "intent": "clone"},
+    "validation": {"by": "mark"},
+    "calfail": {"by": "bene", "parent": "validation", "branch": "weak-controls", "intent": "same_question_swap_controls"},
+    "ipsae": {"by": "meg", "parent": "validation", "branch": "ipsae", "intent": "same_target_extra_score"},
+    "cancelled": {"by": "ada", "parent": "validation", "branch": "fcrn", "intent": "same_question_add_control"},
 }
 DEMO_SPEC_FILES = {
     "validation": SPEC_DIR / "validation.spec.json", "generation": SPEC_DIR / "generation.spec.json",
@@ -865,10 +876,27 @@ def _log_lines(run: dict, d: dict, spec: dict, start: dict, finish: dict, run_st
     return lines
 
 
+def _attach_lineage(run: dict) -> dict:
+    """Different people, and a fork or clone back to a parent run. Roots stay unmarked."""
+    meta = LINEAGE[run["key"]]
+    run["submitted_by"] = meta["by"]
+    parent = meta.get("parent")
+    if not parent:
+        return run
+    parent_id = DEMO_IDS[parent]
+    run["parent_run_id"] = parent_id
+    run["branch"] = meta["branch"]
+    run["fork_intent"] = meta["intent"]
+    run["spec"]["parent_run_id"] = parent_id
+    run["spec"]["branch"] = meta["branch"]
+    run["spec"]["fork_intent"] = meta["intent"]
+    return run
+
+
 def build_demo_runs(now: float | None = None) -> list[dict]:
     """The nine demo runs, in id order. Pure and deterministic for a given `now` (default: a fixed instant)."""
     t = REFERENCE_NOW if now is None else float(now)
-    return [_assemble(build(), t) for build in DEMO_BUILDERS.values()]
+    return [_attach_lineage(_assemble(build(), t)) for build in DEMO_BUILDERS.values()]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -877,9 +905,13 @@ def build_demo_runs(now: float | None = None) -> list[dict]:
 
 def state_json(run: dict) -> dict:
     """state.json as the engine writes it (the key order the server serves), `demo` right after `kind`."""
-    return {"id": run["id"], "name": run["name"], "kind": run["kind"], "demo": True, "status": run["status"], "submitted_by": run["submitted_by"], "created": run["created"],
+    body = {"id": run["id"], "name": run["name"], "kind": run["kind"], "demo": True, "status": run["status"], "submitted_by": run["submitted_by"], "created": run["created"],
             "started": run["started"], "finished": run["finished"], "error": run["error"], "spent_usd": run["spent_usd"], "calls": run["calls"], "budget_usd": run["budget_usd"],
             "est_cost_usd": run["est_cost_usd"], "approved": run["approved"], "steps": run["steps"], "warnings": run["warnings"]}
+    for key in ("parent_run_id", "fork_intent", "branch"):
+        if run.get(key):
+            body[key] = run[key]
+    return body
 
 
 def _step_files(run: dict) -> dict[str, str | bytes]:

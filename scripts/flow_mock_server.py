@@ -199,13 +199,16 @@ class Mock:
         rid = demo["id"]
         ts = lambda s: None if s is None else datetime.fromisoformat(s).timestamp()  # noqa: E731
         run = {"id": rid, "name": demo["name"], "status": demo["status"], "created": ts(demo["created"]), "started": ts(demo["started"]), "finished": ts(demo["finished"]),
-               "error": demo["error"], "spent_usd": demo["spent_usd"], "budget_usd": demo["budget_usd"], "est_cost_usd": demo["est_cost_usd"], "submitted_by": "demo",
+               "error": demo["error"], "spent_usd": demo["spent_usd"], "budget_usd": demo["budget_usd"], "est_cost_usd": demo["est_cost_usd"], "submitted_by": demo["submitted_by"],
                "warnings": [], "approved": [], "steps": demo["steps"], "kind": demo["kind"], "demo": True, "spec": demo["spec"], "order": [s["id"] for s in demo["spec"]["steps"]],
                "n_items": 0, "log": demo["log"], "cancel": False, "cursor": 0, "item_i": 0, "fail_at": None, "files": demo_runs.listed_files(demo), "next_t": 0,
                "inputs": demo["inputs"], "fixture": demo}
         with self.lock:
             self.runs[rid] = run
-        self.emit(rid, "run.queued", name=run["name"], submitted_by="demo", kind=run["kind"])
+        for key in ("parent_run_id", "fork_intent", "branch"):
+            if demo.get(key):
+                run[key] = demo[key]
+        self.emit(rid, "run.queued", name=run["name"], submitted_by=run["submitted_by"], kind=run["kind"])
         self.emit(rid, "run.started")
         stamps = []
         for sid, st in demo["steps"].items():
@@ -385,9 +388,13 @@ class Mock:
         steps = r["steps"].values()
         it_d = sum(s.get("items_done", 0) for s in steps)
         it_t = sum(s.get("items_total", 0) for s in steps)
-        return {"id": r["id"], "name": r["name"], "kind": r.get("kind"), "demo": r["demo"], "status": r["status"], "created": iso(r["created"]), "finished": iso(r["finished"]),
-                "spent_usd": r["spent_usd"], "budget_usd": r["budget_usd"], "error": r["error"], "submitted_by": r["submitted_by"], "items_done": it_d, "items_total": it_t,
-                "steps_done": sum(1 for s in steps if s["status"] == "done"), "steps_total": len(r["steps"])}
+        row = {"id": r["id"], "name": r["name"], "kind": r.get("kind"), "demo": r["demo"], "status": r["status"], "created": iso(r["created"]), "finished": iso(r["finished"]),
+               "spent_usd": r["spent_usd"], "budget_usd": r["budget_usd"], "error": r["error"], "submitted_by": r["submitted_by"], "items_done": it_d, "items_total": it_t,
+               "steps_done": sum(1 for s in steps if s["status"] == "done"), "steps_total": len(r["steps"])}
+        for key in ("parent_run_id", "fork_intent", "branch"):
+            if r.get(key):
+                row[key] = r[key]
+        return row
 
     def state(self, r):
         if r.get("fixture"):

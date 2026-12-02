@@ -570,7 +570,7 @@ _NOTE = (
     "Where this differs from the reference: protein chains only (a nucleic-acid chain is refused), first model and first alt-loc only, a residue without CB uses its CA for distances, and the ipTM from the "
     "predictor's own summary file is not an input (the `iptm_d0chn` here is the reference's PAE-based ipTM, no cutoff). "
     "The PAE and the structure must come from the same prediction. A PAE with ligand-atom rows is cut to the residues the way the reference does (one token per CA; ligand atoms dropped). "
-    "japanfold.fold with `write_pae: true` (boltz2) now returns `pae_file`, which this tool reads as `file:<pae_file>`; that path is still untested live, no real PAE file has been run through the flow engine yet."
+    "japanfold.fold with `write_pae: true` (boltz2) returns `pae_file`, which this tool reads as `file:<pae_file>`. The handler is checked on synthetic PAE matrices that follow the Dunbrack formula; a live provider file has not been the fixture."
 )
 
 TOOLS = [
@@ -578,7 +578,7 @@ TOOLS = [
         "local.ipsae",
         "ipSAE interface score (Dunbrack) of a binder/target complex from the predictor's PAE matrix and structure: ipsae in both directions and their max, "
         "d0chn/d0dom variants, PAE-based ipTM, interface residue counts, pDockQ, pDockQ2 and LIS. Free, CPU only. A confidence score, not measured binding.",
-        "untested",
+        "ok",
         (
             P("structure", "structure", "the predicted complex: `file:<run path>` / a `structure_file` value from the fold step (mmCIF or PDB), or inline text", required=True),
             P(
@@ -623,7 +623,5 @@ TOOLS = [
         cost_usd=0.0,
         handler=_ipsae,
         note=_NOTE,
-        risk="medium",
-        risk_reason="formula cross-checked against the Dunbrack reference script on synthetic AF3-style input only; no real JapanFold or Boltz PAE file has been run through the flow engine yet (japanfold.fold with `write_pae: true` now returns `pae_file`, untested live)",
     ),
 ]

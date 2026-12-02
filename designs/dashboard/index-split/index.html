@@ -242,9 +242,23 @@
   }
   .dot.waiting_approval { background: #8a6244; }
   .prop:has(.fork-value) { align-items: start; }
-  .prop:has(.fork-value) .label { margin-top: 0.12rem; }
-  .fork-line { display: flex; align-items: center; gap: 0.45rem; }
-  .fork-intent { color: var(--muted); font-size: 0.8125rem; line-height: 1.35; }
+  .prop:has(.fork-value) .label { margin-top: 0.28rem; }
+  .fork-value { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; }
+  .fork-kicker {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  .fork-line { display: flex; align-items: center; gap: 0.45rem; min-height: 1.45rem; }
+  .fork-jump {
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-color: #cfc8bc;
+  }
+  .fork-jump:hover { text-decoration-color: var(--ink); }
+  .fork-intent { color: var(--muted); font-size: 0.8125rem; line-height: 1.35; margin-top: 0.1rem; }
+  .fork-none { color: var(--muted); }
   .decision-box {
     max-width: 36rem;
     margin-top: 0.35rem;
@@ -256,7 +270,7 @@
   .decision-box .choice { margin: 0.45rem 0 0; }
   .decision-box .stale-line { margin: 0.7rem 0 0; color: #8a6244; font-size: 0.875rem; }
   .talk { margin-top: 2.25rem; }
-  .talk h2 {
+  .talk h2, .block h2 {
     margin: 0 0 0.85rem;
     font-size: 0.9375rem;
     font-weight: 500;
@@ -267,9 +281,27 @@
   .when { color: var(--muted); font-size: 0.8125rem; }
   .comment p { margin: 0.2rem 0 0; max-width: 36rem; }
   .quiet { margin: 1.15rem 0 0; color: var(--muted); font-size: 0.9375rem; }
-  .actions { display: flex; gap: 1.25rem; margin-top: 1.5rem; }
-  .actions button { color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
-  .divide { border: 0; border-top: 1px solid var(--line); margin: 2rem 0 1.35rem; }
+  .block .quiet { margin-top: 0.35rem; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.15rem; }
+  .act {
+    border-radius: 0.4rem;
+    padding: 0.48rem 0.95rem;
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+  .act.approve { background: var(--ink); color: var(--paper); }
+  .act.approve:hover { background: #2e2c28; }
+  .act.cancel {
+    background: #fffdf8;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+  .act.cancel:hover { background: var(--wash); }
+  .divide { border: 0; border-top: 1px solid var(--line); margin: 2rem 0 1.5rem; }
+  .block { margin: 0; }
+  .block + .block { margin-top: 1.85rem; }
+  .file-head { display: flex; align-items: center; gap: 0.55rem; }
+  .file-head svg { color: var(--muted); }
   .workflow-head {
     display: flex;
     flex-wrap: wrap;
@@ -304,8 +336,6 @@
   .graph-svg .g-edge.is-dim,
   .graph-svg .g-node.is-dim { opacity: 0.24; }
   .graph-svg .g-edge.is-hot { stroke: #1c1b19 !important; stroke-width: 1.75 !important; opacity: 1; }
-
-  /* Finalized Refined Cards canvas */
   .cards-frame {
     border: 1px solid var(--line);
     border-radius: 0.75rem;
@@ -360,6 +390,65 @@
   .detail-left { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .detail-meta { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
   .pill.skipped { color: #8a847a; background: #eceae6; }
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    max-width: 36rem;
+  }
+  .candidate {
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    background: #fffdf8;
+    padding: 0.75rem 0.85rem 0.8rem;
+  }
+  .candidate h3 { margin: 0; font-size: 0.9375rem; font-weight: 500; }
+  .candidate .cid {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.75rem;
+    word-break: break-all;
+  }
+  .candidate .meta { margin: 0.45rem 0 0; font-size: 0.8125rem; }
+  .candidate .score {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.45rem 0 0;
+    font-size: 0.875rem;
+  }
+  .candidate .score span { color: var(--muted); }
+  .candidate .sample { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.75rem; }
+  .file-name {
+    font-size: 0.9375rem;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    text-decoration-color: #cfc8bc;
+  }
+  .file-name:hover { text-decoration-color: var(--ink); }
+  .file-preview {
+    max-width: 36rem;
+    margin-top: 0.75rem;
+    padding: 0.85rem 0.95rem 0.95rem;
+    background: var(--wash);
+    border-radius: 0.55rem;
+  }
+  .file-preview[hidden] { display: none; }
+  .file-preview .quiet { margin: 0; }
+  .file-preview pre {
+    margin: 0.7rem 0;
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .file-close {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .file-close:hover { color: var(--ink); }
   @keyframes dotPulse {
     0% { box-shadow: 0 0 0 0 rgba(61, 82, 120, 0.42); }
     70% { box-shadow: 0 0 0 5px rgba(61, 82, 120, 0); }
@@ -388,6 +477,8 @@
     .rail { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     .page { padding: 2rem 1.25rem 4rem; }
     h1 { font-size: 1.75rem; }
+    .prop { grid-template-columns: 7.5rem minmax(0, 1fr); }
+    .pair { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -430,20 +521,25 @@ var runs = [
   {
     id: "r-7djn",
     name: "hsa-7djn-site-map",
-    status: "cancelled",
+    status: "waiting_approval",
     person: "Mark",
     at: "2026-11-28T16:40:00Z",
     parentName: "hsa-8oi2-baseline",
     intent: "same question, narrower window",
     stale: "Residue window on the parent was narrowed after this fork cited it.",
     panel: null,
+    file: "7djn-site-b.cif",
     steps: [
       { name: "fetch", status: "succeeded", reused: true, tool: "local.fetch_pdb", duration: "cached", needs: [] },
       { name: "crop-a", status: "succeeded", tool: "local.crop_structure", duration: "0.8s", needs: ["fetch"] },
       { name: "crop-b", status: "succeeded", tool: "local.crop_structure", duration: "0.9s", needs: ["fetch"] },
       { name: "fold-a", status: "cancelled", tool: "nvidia.boltz2", duration: "1m 12s", note: "cancelled by request", needs: ["crop-a"] },
       { name: "fold-b", status: "succeeded", tool: "nvidia.boltz2", duration: "2m 41s", needs: ["crop-b"] },
-      { name: "score", status: "skipped", tool: "local.ipsae", duration: "—", note: "upstream fold-a cancelled", needs: ["fold-a", "fold-b"] }
+      { name: "score", status: "waiting_approval", tool: "local.ipsae", duration: "awaiting review", note: "needs a person", needs: ["fold-a", "fold-b"] }
+    ],
+    candidates: [
+      { name: "Site A", id: "seq_a17c4e90b2d8f631", arm: "fold-a", state: "Cancelled", score: "—", scoreLabel: "ipSAE" },
+      { name: "Site B", id: "seq_b28d5f01c3e9a742", arm: "fold-b", state: "Succeeded", score: "0.62", scoreLabel: "ipSAE" }
     ],
     discussion: {
       author: "m.okafor",
@@ -458,10 +554,11 @@ var runs = [
     status: "succeeded",
     person: "A. Chen",
     at: "2026-11-12T09:15:00Z",
-    parentName: null,
-    intent: null,
+    parentName: "hsa-albumin-source",
+    intent: "shared albumin fetch",
     stale: null,
     panel: "round-1",
+    file: "8oi2-baseline.cif",
     steps: [
       { name: "fetch", status: "succeeded", tool: "local.fetch_pdb", duration: "1.1s", needs: [] },
       { name: "crop", status: "succeeded", tool: "local.crop_structure", duration: "0.7s", needs: ["fetch"] },
@@ -475,6 +572,27 @@ var runs = [
     }
   },
   {
+    id: "r-src",
+    name: "hsa-albumin-source",
+    status: "succeeded",
+    person: "A. Chen",
+    at: "2026-11-02T10:00:00Z",
+    parentName: null,
+    intent: null,
+    stale: null,
+    panel: null,
+    file: "albumin-source.cif",
+    steps: [
+      { name: "fetch", status: "succeeded", tool: "local.fetch_pdb", duration: "0.6s", needs: [] }
+    ],
+    discussion: {
+      author: "a.chen",
+      when: "2 Nov 2026",
+      choice: "Keep the public albumin fetch as the source.",
+      text: "The baseline and the later site map both fork from this fetch."
+    }
+  },
+  {
     id: "r-8z8v",
     name: "hsa-8z8v-control",
     status: "running",
@@ -484,6 +602,7 @@ var runs = [
     intent: "matched control",
     stale: null,
     panel: null,
+    file: "8z8v-control.cif",
     steps: [
       { name: "fetch", status: "succeeded", reused: true, tool: "local.fetch_pdb", duration: "cached", needs: [] },
       { name: "fold-ctrl", status: "running", tool: "nvidia.boltz2", duration: "3/5 items", needs: ["fetch"] },
@@ -502,8 +621,27 @@ var runs = [
     intent: null,
     stale: null,
     panel: null,
+    file: "boltz-rescore.json",
     steps: [
-      { name: "fold", status: "queued", tool: "nvidia.boltz2", duration: "—", needs: [] }
+      { name: "fold", status: "queued", tool: "nvidia.boltz2", duration: "—", needs: [] },
+      { name: "score", status: "queued", tool: "local.ipsae", duration: "—", needs: ["fold"] }
+    ],
+    discussion: null
+  },
+  {
+    id: "r-7djn-b",
+    name: "hsa-7djn-window-b",
+    status: "queued",
+    person: "M. Okafor",
+    at: "2026-11-30T09:40:00Z",
+    parentName: "hsa-7djn-site-map",
+    intent: "adjacent window",
+    stale: null,
+    panel: null,
+    file: "window-b.cif",
+    steps: [
+      { name: "fetch", status: "queued", tool: "local.fetch_pdb", duration: "—", needs: [] },
+      { name: "crop", status: "queued", tool: "local.crop_structure", duration: "—", needs: ["fetch"] }
     ],
     discussion: null
   },
@@ -517,6 +655,7 @@ var runs = [
     intent: null,
     stale: null,
     panel: null,
+    file: "1ubq-align.txt",
     steps: [
       { name: "align", status: "succeeded", tool: "local.rmsd", duration: "0.4s", needs: [] }
     ],
@@ -537,6 +676,7 @@ var runs = [
     intent: null,
     stale: null,
     panel: null,
+    file: "1ubq-fork.log",
     steps: [
       { name: "fetch", status: "succeeded", reused: true, tool: "local.fetch_pdb", duration: "cached", needs: [] },
       { name: "align", status: "failed", tool: "local.rmsd", duration: "0.3s", note: "chain B residue count mismatch", needs: ["fetch"] }
@@ -553,6 +693,7 @@ var runs = [
     intent: null,
     stale: null,
     panel: "round-1",
+    file: "panel-round-1.json",
     steps: [
       { name: "rank", status: "succeeded", tool: "local.ipsae", duration: "1.4s", needs: [] },
       { name: "controls", status: "succeeded", reused: true, tool: "local.ipsae", duration: "cached", needs: [] },
@@ -584,10 +725,8 @@ var STEP_STATUS = {
 var forkIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg>';
 var personIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M10.561 8.073a6.005 6.005 0 0 1 3.432 5.142.75.75 0 1 1-1.498.07 4.5 4.5 0 0 0-8.99 0 .75.75 0 0 1-1.498-.07 6.004 6.004 0 0 1 3.431-5.142 3.999 3.999 0 1 1 5.123 0ZM10.5 5a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z"/></svg>';
 var calendarIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M4.75 0a.75.75 0 0 1 .75.75V2h5V.75a.75.75 0 0 1 1.5 0V2h1.25c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 13.25 16H2.75A1.75 1.75 0 0 1 1 14.25V3.75C1 2.784 1.784 2 2.75 2H4V.75A.75.75 0 0 1 4.75 0ZM2.5 7.5v6.75c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25V7.5Zm10.75-4H2.75a.25.25 0 0 0-.25.25V6h11V3.75a.25.25 0 0 0-.25-.25Z"/></svg>';
-var alertIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/></svg>';
-var stackIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M7.122.392a1.75 1.75 0 0 1 1.756 0l5.003 2.902c.83.481.83 1.68 0 2.162L8.878 8.358a1.75 1.75 0 0 1-1.756 0L2.119 5.456a1.251 1.251 0 0 1 0-2.162ZM8.125 1.69a.248.248 0 0 0-.25 0l-4.63 2.685 4.63 2.685a.248.248 0 0 0 .25 0l4.63-2.685ZM1.601 7.789a.75.75 0 0 1 1.025-.273l5.249 3.044a.248.248 0 0 0 .25 0l5.249-3.044a.75.75 0 0 1 .752 1.298l-5.248 3.044a1.75 1.75 0 0 1-1.756 0L1.874 8.814A.75.75 0 0 1 1.6 7.789Zm0 3.5a.75.75 0 0 1 1.025-.273l5.249 3.044a.248.248 0 0 0 .25 0l5.249-3.044a.75.75 0 0 1 .752 1.298l-5.248 3.044a1.75 1.75 0 0 1-1.756 0l-5.248-3.044a.75.75 0 0 1-.273-1.025Z"/></svg>';
-var commentIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M1 2.75C1 1.784 1.784 1 2.75 1h10.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0 1 13.25 12H9.06l-2.573 2.573A1.458 1.458 0 0 1 4 13.543V12H2.75A1.75 1.75 0 0 1 1 10.25Zm1.75-.25a.25.25 0 0 0-.25.25v7.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h4.5a.25.25 0 0 0 .25-.25v-7.5a.25.25 0 0 0-.25-.25Z"/></svg>';
 var bookmarkIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M3 2.75C3 1.784 3.784 1 4.75 1h6.5c.966 0 1.75.784 1.75 1.75v11.5a.75.75 0 0 1-1.227.579L8 11.722l-3.773 3.107A.751.751 0 0 1 3 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v9.91l3.023-2.489a.75.75 0 0 1 .954 0l3.023 2.49V2.75a.25.25 0 0 0-.25-.25Z"/></svg>';
+var fileIcon = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>';
 
 function initials(name) {
   return name.split(/\s+/).map(function (part) { return part[0]; }).join("").slice(0, 2);
@@ -620,6 +759,33 @@ function formatWhen(iso) {
 
 function findByName(name) {
   return runs.filter(function (item) { return item.name === name; })[0];
+}
+
+function findById(id) {
+  return runs.filter(function (item) { return item.id === id; })[0];
+}
+
+function ancestors(run) {
+  var chain = [];
+  var seen = {};
+  var current = run;
+  while (current && current.parentName && !seen[current.parentName]) {
+    seen[current.parentName] = true;
+    var parent = findByName(current.parentName);
+    chain.push(parent || { name: current.parentName, status: null });
+    current = parent || null;
+  }
+  return chain;
+}
+
+function childrenOf(run) {
+  return runs.filter(function (item) { return item.parentName === run.name; })
+    .slice()
+    .sort(function (a, b) { return b.at.localeCompare(a.at); });
+}
+
+function terminal(status) {
+  return status === "succeeded" || status === "failed" || status === "cancelled";
 }
 
 var filter = "all";
@@ -701,6 +867,16 @@ function toggleMenu(name) {
   document.getElementById(name + "-btn").setAttribute("aria-expanded", open ? "true" : "false");
 }
 
+function openRun(id) {
+  closeMenus();
+  openId = id;
+  selectedStep = null;
+  renderList();
+  renderPage();
+  var run = findById(id);
+  document.getElementById("live").textContent = run ? run.name : "";
+}
+
 function renderList() {
   renderMenus();
   var list = document.getElementById("runs");
@@ -716,13 +892,7 @@ function renderList() {
     label.textContent = run.name;
     button.append(label, statusDot(run.status));
     if (run.id === openId) button.setAttribute("aria-current", "true");
-    button.addEventListener("click", function () {
-      openId = run.id;
-      selectedStep = null;
-      renderList();
-      renderPage();
-      document.getElementById("live").textContent = run.name;
-    });
+    button.addEventListener("click", function () { openRun(run.id); });
     item.appendChild(button);
     list.appendChild(item);
   });
@@ -742,127 +912,122 @@ function prop(icon, label, valueNode) {
   return row;
 }
 
-function renderPage() {
-  var run = runs.filter(function (item) { return item.id === openId; })[0];
-  var page = document.getElementById("page");
-  page.replaceChildren();
-  var title = document.createElement("h1");
-  var titleName = document.createElement("span");
-  titleName.textContent = run.name;
-  var statusWord = document.createElement("span");
-  statusWord.className = "pill status-word " + run.status;
-  statusWord.append(document.createTextNode(STATUS[run.status]), statusDot(run.status));
-  title.append(titleName, statusWord);
-  var props = document.createElement("div");
-  props.className = "props";
+function forkLine(run) {
+  var line = document.createElement("div");
+  line.className = "fork-line";
+  if (run && run.id) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "fork-jump";
+    button.textContent = run.name;
+    button.setAttribute("aria-label", "Open " + run.name);
+    button.addEventListener("click", function () { openRun(run.id); });
+    line.append(button, statusDot(run.status));
+  } else {
+    line.textContent = run && run.name ? run.name : "None";
+  }
+  return line;
+}
 
+function shortTool(tool) {
+  if (!tool) return "";
+  return tool.replace(/^local\./, "").replace(/^nvidia\./, "").replace(/^panel\./, "");
+}
+
+function stepMeta(step) {
+  var parts = [];
+  if (step.tool) parts.push(shortTool(step.tool));
+  if (step.reused) parts.push("reused");
+  else if (step.duration && step.duration !== "—") parts.push(step.duration);
+  if (step.needs && step.needs.length) parts.push("after " + step.needs.join(", "));
+  if (step.note) parts.push(step.note);
+  return parts.join(" · ");
+}
+
+function previewText(name) {
+  var stem = String(name || "sample").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9]+/g, "_").toUpperCase();
+  if (/\.json$/i.test(name)) {
+    return [
+      "{",
+      "  \"file\": \"" + name + "\",",
+      "  \"kind\": \"sample preview\",",
+      "  \"on_disk\": false",
+      "}"
+    ].join("\n");
+  }
+  if (/\.log$|\.txt$/i.test(name)) {
+    return [
+      "# " + name,
+      "# sample preview, not a file on disk",
+      "status  sample",
+      "bytes   0"
+    ].join("\n");
+  }
+  return [
+    "data_" + stem,
+    "#",
+    "_entry.id   " + stem,
+    "_struct.title   'sample preview'",
+    "#",
+    "loop_",
+    "_atom_site.group_PDB",
+    "_atom_site.label_atom_id",
+    "_atom_site.label_comp_id",
+    "_atom_site.label_seq_id",
+    "ATOM  CA  ALA  23",
+    "ATOM  CA  LEU  24",
+    "#",
+    "# end of sample"
+  ].join("\n");
+}
+
+function renderFork(run) {
   var fork = document.createElement("div");
   fork.className = "fork-value";
-  var forkLine = document.createElement("div");
-  forkLine.className = "fork-line";
-  forkLine.appendChild(document.createTextNode(run.parentName));
-  var parent = findByName(run.parentName);
-  if (parent) forkLine.appendChild(statusDot(parent.status));
-  fork.appendChild(forkLine);
+  var parents = ancestors(run);
+  var parentBlock = document.createElement("div");
+  var parentKicker = document.createElement("span");
+  parentKicker.className = "fork-kicker";
+  parentKicker.textContent = parents.length > 1 ? "Parents" : "Parent";
+  parentBlock.appendChild(parentKicker);
+  if (!parents.length) {
+    var noneParent = document.createElement("div");
+    noneParent.className = "fork-none";
+    noneParent.textContent = "None";
+    parentBlock.appendChild(noneParent);
+  } else {
+    parents.forEach(function (parent, index) {
+      parentBlock.appendChild(forkLine(parent));
+      if (index > 0) {
+        var via = document.createElement("div");
+        via.className = "fork-intent";
+        via.textContent = "parent of " + parents[index - 1].name;
+        parentBlock.appendChild(via);
+      }
+    });
+  }
   if (run.intent) {
     var intent = document.createElement("div");
     intent.className = "fork-intent";
     intent.textContent = run.intent;
-    fork.appendChild(intent);
+    parentBlock.appendChild(intent);
   }
-  var person = document.createElement("span");
-  person.className = "person";
-  var avatar = document.createElement("span");
-  avatar.className = "avatar";
-  avatar.textContent = initials(run.person);
-  person.append(avatar, document.createTextNode(run.person));
-  var when = document.createElement("span");
-  when.textContent = formatWhen(run.at);
-  if (run.parentName) props.append(prop(forkIcon, "Fork", fork));
-  props.append(prop(personIcon, "Person", person), prop(calendarIcon, "Date", when));
-  if (run.panel) {
-    var panel = document.createElement("span");
-    panel.textContent = run.panel;
-    props.append(prop(bookmarkIcon, "Panel", panel));
-  }
-
-  var talk = document.createElement("section");
-  talk.className = "talk";
-  var heading = document.createElement("h2");
-  heading.textContent = "Decision";
-  talk.appendChild(heading);
-  if (run.discussion || run.stale) {
-    var box = document.createElement("div");
-    box.className = "decision-box" + (run.stale ? " is-stale" : "");
-    if (run.discussion) {
-      var comment = document.createElement("div");
-      comment.className = "comment";
-      var face = document.createElement("span");
-      face.className = "avatar";
-      face.textContent = initials(run.discussion.author);
-      var body = document.createElement("div");
-      var who = document.createElement("div");
-      who.className = "who";
-      var name = document.createElement("b");
-      name.textContent = run.discussion.author;
-      var stamp = document.createElement("span");
-      stamp.className = "when";
-      stamp.textContent = run.discussion.when;
-      who.append(name, stamp);
-      var text = document.createElement("p");
-      text.textContent = run.discussion.choice || run.discussion.text;
-      body.append(who, text);
-      if (run.discussion.choice && run.discussion.text && run.discussion.text !== run.discussion.choice) {
-        var more = document.createElement("p");
-        more.textContent = run.discussion.text;
-        body.appendChild(more);
-      }
-      comment.append(face, body);
-      box.appendChild(comment);
-    }
-    if (run.stale) {
-      var staleLine = document.createElement("p");
-      staleLine.className = "stale-line";
-      staleLine.textContent = "Stale. " + run.stale;
-      box.appendChild(staleLine);
-    }
-    talk.appendChild(box);
+  var kids = childrenOf(run);
+  var childBlock = document.createElement("div");
+  var childKicker = document.createElement("span");
+  childKicker.className = "fork-kicker";
+  childKicker.textContent = "Children";
+  childBlock.appendChild(childKicker);
+  if (!kids.length) {
+    var noneChild = document.createElement("div");
+    noneChild.className = "fork-none";
+    noneChild.textContent = "None";
+    childBlock.appendChild(noneChild);
   } else {
-    var empty = document.createElement("p");
-    empty.className = "quiet";
-    empty.textContent = "No decision on this run yet.";
-    talk.appendChild(empty);
+    kids.forEach(function (child) { childBlock.appendChild(forkLine(child)); });
   }
-  if (run.status === "waiting_approval" || run.status === "running" || run.status === "queued") {
-    var actions = document.createElement("div");
-    actions.className = "actions";
-    ["Approve", "Cancel"].forEach(function (label) {
-      var button = document.createElement("button");
-      button.type = "button";
-      button.textContent = label;
-      actions.appendChild(button);
-    });
-    talk.appendChild(actions);
-  }
-
-  var rule = document.createElement("hr");
-  rule.className = "divide";
-  var flow = document.createElement("section");
-  flow.className = "workflow";
-  var headRow = document.createElement("div");
-  headRow.className = "workflow-head";
-  var flowHead = document.createElement("h2");
-  flowHead.textContent = "Workflow";
-  var resetBtn = document.createElement("button");
-  resetBtn.type = "button";
-  resetBtn.className = "flow-reset";
-  resetBtn.textContent = "Reset layout";
-  resetBtn.hidden = true;
-  headRow.append(flowHead, resetBtn);
-  var drawing = document.createElement("div");
-  drawFlow(drawing, run.id, run.steps || [], resetBtn);
-  flow.append(headRow, drawing);
-  page.append(title, props, talk, rule, flow);
+  fork.append(parentBlock, childBlock);
+  return fork;
 }
 
 var SVG_NS = "http://www.w3.org/2000/svg";
@@ -896,11 +1061,6 @@ function measureText(text, font) {
     return Math.ceil(_measureCtx.measureText(String(text || "")).width);
   }
   return Math.ceil(String(text || "").length * 8.2);
-}
-
-function shortTool(tool) {
-  if (!tool) return "";
-  return tool.replace(/^local\./, "").replace(/^nvidia\./, "").replace(/^panel\./, "");
 }
 
 function svgEl(tag, attrs, parent) {
@@ -1410,7 +1570,6 @@ function drawRefinedCards(host, runId, steps, resetBtn) {
     });
   }
 
-  // Card drag-and-drop + click selection
   Object.keys(nodeMap).forEach(function (name) {
     var g = nodeMap[name].g;
     var box = nodeMap[name].box;
@@ -1489,7 +1648,6 @@ function drawRefinedCards(host, runId, steps, resetBtn) {
     g.addEventListener("pointercancel", finishDrag);
   });
 
-  // Canvas background drag-to-pan (no visible scrollbars)
   var panDrag = null;
   body.addEventListener("pointerdown", function (event) {
     if (event.button !== 0 || event.target.closest(".g-node")) return;
@@ -1532,7 +1690,6 @@ function drawRefinedCards(host, runId, steps, resetBtn) {
   body.addEventListener("pointerup", finishPan);
   body.addEventListener("pointercancel", finishPan);
 
-  // Horizontal trackpad swipe pans canvas smoothly without showing scrollbars
   body.addEventListener("wheel", function (event) {
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY) && Math.abs(event.deltaX) > 0) {
       event.preventDefault();
@@ -1571,6 +1728,253 @@ function drawFlow(host, runId, steps, resetBtn) {
   }
   drawRefinedCards(host, runId, flowSteps(steps), resetBtn);
 }
+
+function renderSteps(run) {
+  var section = document.createElement("section");
+  section.className = "workflow block";
+  var headRow = document.createElement("div");
+  headRow.className = "workflow-head";
+  var flowHead = document.createElement("h2");
+  flowHead.textContent = "Workflow";
+  var resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.className = "flow-reset";
+  resetBtn.textContent = "Reset layout";
+  resetBtn.hidden = true;
+  headRow.append(flowHead, resetBtn);
+  var drawing = document.createElement("div");
+  drawFlow(drawing, run.id, run.steps || [], resetBtn);
+  section.append(headRow, drawing);
+  return section;
+}
+
+function renderCandidates(run) {
+  if (!run.candidates || run.candidates.length < 2) return null;
+  var section = document.createElement("section");
+  section.className = "block";
+  var heading = document.createElement("h2");
+  heading.textContent = "Candidates";
+  var pair = document.createElement("div");
+  pair.className = "pair";
+  run.candidates.slice(0, 2).forEach(function (candidate) {
+    var card = document.createElement("article");
+    card.className = "candidate";
+    var title = document.createElement("h3");
+    title.textContent = candidate.name;
+    var cid = document.createElement("p");
+    cid.className = "cid";
+    cid.textContent = candidate.id;
+    var meta = document.createElement("p");
+    meta.className = "meta";
+    meta.textContent = candidate.arm + " · " + candidate.state;
+    var score = document.createElement("p");
+    score.className = "score";
+    var scoreLabel = document.createElement("span");
+    scoreLabel.textContent = candidate.scoreLabel;
+    var scoreValue = document.createElement("b");
+    scoreValue.textContent = candidate.score;
+    score.append(scoreLabel, scoreValue);
+    var sample = document.createElement("p");
+    sample.className = "sample";
+    sample.textContent = "Sample score";
+    card.append(title, cid, meta, score, sample);
+    pair.appendChild(card);
+  });
+  section.append(heading, pair);
+  return section;
+}
+
+function renderFile(run) {
+  if (!run.file) return null;
+  var section = document.createElement("section");
+  section.className = "block";
+  var heading = document.createElement("h2");
+  heading.className = "file-head";
+  heading.innerHTML = fileIcon;
+  heading.appendChild(document.createTextNode("File"));
+  var button = document.createElement("button");
+  button.type = "button";
+  button.className = "file-name";
+  button.textContent = run.file;
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", "file-preview");
+  var preview = document.createElement("div");
+  preview.className = "file-preview";
+  preview.id = "file-preview";
+  preview.hidden = true;
+  var note = document.createElement("p");
+  note.className = "quiet";
+  note.textContent = "Sample preview. This text is not a file on disk.";
+  var pre = document.createElement("pre");
+  pre.textContent = previewText(run.file);
+  var close = document.createElement("button");
+  close.type = "button";
+  close.className = "file-close";
+  close.textContent = "Close";
+  preview.append(note, pre, close);
+  function setOpen(open) {
+    preview.hidden = !open;
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+    document.getElementById("live").textContent = open ? "Preview of " + run.file : run.name;
+    if (open) close.focus();
+  }
+  button.addEventListener("click", function () { setOpen(preview.hidden); });
+  close.addEventListener("click", function () {
+    setOpen(false);
+    button.focus();
+  });
+  section.append(heading, button, preview);
+  return section;
+}
+
+function renderPage() {
+  var run = findById(openId);
+  var page = document.getElementById("page");
+  page.replaceChildren();
+  if (!run) return;
+  var title = document.createElement("h1");
+  var titleName = document.createElement("span");
+  titleName.textContent = run.name;
+  var statusWord = document.createElement("span");
+  statusWord.className = "pill status-word " + run.status;
+  statusWord.append(document.createTextNode(STATUS[run.status]), statusDot(run.status));
+  title.append(titleName, statusWord);
+  var props = document.createElement("div");
+  props.className = "props";
+  var person = document.createElement("span");
+  person.className = "person";
+  var avatar = document.createElement("span");
+  avatar.className = "avatar";
+  avatar.textContent = initials(run.person);
+  person.append(avatar, document.createTextNode(run.person));
+  var when = document.createElement("span");
+  when.textContent = formatWhen(run.at);
+  props.append(
+    prop(forkIcon, "Fork", renderFork(run)),
+    prop(personIcon, "Person", person),
+    prop(calendarIcon, "Date", when)
+  );
+  if (run.panel) {
+    var panel = document.createElement("span");
+    panel.textContent = run.panel;
+    props.append(prop(bookmarkIcon, "Panel", panel));
+  }
+
+  var talk = document.createElement("section");
+  talk.className = "talk";
+  var heading = document.createElement("h2");
+  heading.textContent = "Decision";
+  talk.appendChild(heading);
+  if (run.discussion || run.stale) {
+    var box = document.createElement("div");
+    box.className = "decision-box" + (run.stale ? " is-stale" : "");
+    if (run.discussion) {
+      var comment = document.createElement("div");
+      comment.className = "comment";
+      var face = document.createElement("span");
+      face.className = "avatar";
+      face.textContent = initials(run.discussion.author);
+      var body = document.createElement("div");
+      var who = document.createElement("div");
+      who.className = "who";
+      var name = document.createElement("b");
+      name.textContent = run.discussion.author;
+      var stamp = document.createElement("span");
+      stamp.className = "when";
+      stamp.textContent = run.discussion.when;
+      who.append(name, stamp);
+      var text = document.createElement("p");
+      text.textContent = run.discussion.choice || run.discussion.text;
+      body.append(who, text);
+      if (run.discussion.choice && run.discussion.text && run.discussion.text !== run.discussion.choice) {
+        var more = document.createElement("p");
+        more.textContent = run.discussion.text;
+        body.appendChild(more);
+      }
+      comment.append(face, body);
+      box.appendChild(comment);
+    }
+    if (run.stale) {
+      var staleLine = document.createElement("p");
+      staleLine.className = "stale-line";
+      staleLine.textContent = "Stale. " + run.stale;
+      box.appendChild(staleLine);
+    }
+    talk.appendChild(box);
+  } else {
+    var empty = document.createElement("p");
+    empty.className = "quiet";
+    empty.textContent = "No decision on this run yet.";
+    talk.appendChild(empty);
+  }
+
+  var needsApproval = run.status === "waiting_approval" || (run.steps || []).some(function (step) {
+    return step.status === "waiting_approval";
+  });
+  if (needsApproval || !terminal(run.status)) {
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    if (needsApproval) {
+      var approve = document.createElement("button");
+      approve.type = "button";
+      approve.className = "act approve";
+      approve.textContent = "Approve";
+      approve.addEventListener("click", function () {
+        run.status = "running";
+        (run.steps || []).forEach(function (step) {
+          if (step.status === "waiting_approval") {
+            step.status = "running";
+            step.duration = "started";
+          }
+        });
+        renderList();
+        renderPage();
+        document.getElementById("live").textContent = run.name + " approved. Now running.";
+      });
+      actions.appendChild(approve);
+    }
+    if (!terminal(run.status)) {
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "act cancel";
+      cancel.textContent = "Cancel";
+      cancel.addEventListener("click", function () {
+        run.status = "cancelled";
+        (run.steps || []).forEach(function (step) {
+          if (step.status === "waiting_approval" || step.status === "queued" || step.status === "running") {
+            step.status = "cancelled";
+          }
+        });
+        renderList();
+        renderPage();
+        document.getElementById("live").textContent = run.name + " cancelled.";
+      });
+      actions.appendChild(cancel);
+    }
+    if (actions.childElementCount) talk.appendChild(actions);
+  }
+
+  var rule = document.createElement("hr");
+  rule.className = "divide";
+  var steps = renderSteps(run);
+  var candidates = renderCandidates(run);
+  var file = renderFile(run);
+  page.append(title, props, talk, rule, steps);
+  if (candidates) page.appendChild(candidates);
+  if (file) page.appendChild(file);
+}
+
+document.addEventListener("keydown", function (event) {
+  if (event.key !== "Escape") return;
+  var preview = document.getElementById("file-preview");
+  var opener = document.querySelector(".file-name");
+  if (!preview || preview.hidden) return;
+  preview.hidden = true;
+  if (opener) {
+    opener.setAttribute("aria-expanded", "false");
+    opener.focus();
+  }
+});
 
 renderList();
 renderPage();

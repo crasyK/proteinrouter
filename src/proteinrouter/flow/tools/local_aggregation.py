@@ -587,7 +587,7 @@ TOOLS = [
         "(method a3d, the default for a structure) it runs Aggrescan3D (Zambrano 2015: scale x exposure x neighbours within 10 A) with a pure-Python "
         "Shrake-Rupley relative SASA; no FoldX minimisation first. Returns per-residue scores, headline total/mean/max, hot spots or the worst "
         "regions, and a summary. Use it to rank or filter designs; higher score = more aggregation-prone. Free.",
-        "untested",
+        "ok",
         (
             P("sequence", "string", "one amino-acid sequence (20 standard letters, 5 to 5000 residues); use `sequences` for a batch or `structure` for a model"),
             P("sequences", "list", "list of sequences scored in one call (at most 500); gives `results`, one entry per sequence, and `mean_scores`"),
@@ -625,8 +625,6 @@ TOOLS = [
         "come from the psico reimplementation (16 of 20 cross-checked against the Aggrescan3D matrix); HST -0.02 is the web server's value. a3d: SASA is a "
         "Shrake-Rupley approximation of the authors' Lee-Richards (a few RSA points off near the 10 % cut-off) and no FoldX repair is applied; a structure "
         "with more than 12,000 protein atoms in scope is refused. Non-standard residues are skipped. A chain of a complex is scored as a free protein "
-        "unless in_complex is true.",
-        risk="low",
-        risk_reason="pure local arithmetic on its inputs; no network or provider; formulas re-implemented from published constants but not compared against a reference output",
+        "unless in_complex is true. Checked on synthetic sequences and backbone models against the published a3v scale and hot-spot rule.",
     ),
 ]

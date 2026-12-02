@@ -1,5 +1,5 @@
-"""Local geometry and statistics tools, no cost: local.self_consistency (design vs refold RMSD) and local.calibrate
-(where a score sits among scores of known binders or non-binders). Pure Python, no third-party dependencies.
+"""Local geometry and statistics tools, no cost: self-consistency, calibration, Ramachandran, and Smith–Waterman.
+Pure Python, no third-party dependencies.
 
 Imports only from catalog (never from local.py, which would be circular); the lead registers TOOLS."""
 
@@ -545,7 +545,262 @@ def _calibrate(args: dict, ctx: Ctx) -> Result:
 
 # --------------------------------------------------------------------------- catalog entries
 
+# --------------------------------------------------------------------------- Ramachandran and Smith–Waterman
+
+
+def _vsub(a: Point, b: Point) -> Point:
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _vdot(a: Point, b: Point) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _vcross(a: Point, b: Point) -> Point:
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def _vscale(a: Point, s: float) -> Point:
+    return (a[0] * s, a[1] * s, a[2] * s)
+
+
+def _unit(a: Point) -> Point | None:
+    n = math.sqrt(_vdot(a, a))
+    if n < 1e-8:
+        return None
+    return _vscale(a, 1.0 / n)
+
+
+def dihedral(p0: Point, p1: Point, p2: Point, p3: Point) -> float | None:
+    """Signed torsion p0-p1-p2-p3 in degrees, or None when a bond has no length."""
+    b0 = _vsub(p0, p1)
+    b1 = _unit(_vsub(p2, p1))
+    b2 = _vsub(p3, p2)
+    if b1 is None:
+        return None
+    v = _vsub(b0, _vscale(b1, _vdot(b0, b1)))
+    w = _vsub(b2, _vscale(b1, _vdot(b2, b1)))
+    x = _vdot(v, w)
+    y = _vdot(_vcross(b1, v), w)
+    if abs(x) < 1e-12 and abs(y) < 1e-12:
+        return None
+    return math.degrees(math.atan2(y, x))
+
+
+def _wrap180(angle: float) -> float:
+    return (angle + 180.0) % 360.0 - 180.0
+
+
+def ramachandran_class(phi: float, psi: float, aa: str) -> str:
+    """Box classifier, not a MolProbity contour. Glycine is wide. Proline keeps a narrow phi."""
+    phi, psi = _wrap180(phi), _wrap180(psi)
+    if aa == "G":
+        return "outlier" if abs(phi) < 40 and abs(psi) < 40 else "favored"
+    if aa == "P":
+        helix = -90 <= phi <= -30 and -80 <= psi <= 40
+        sheet = -90 <= phi <= -30 and (80 <= psi <= 180 or -180 <= psi <= -150)
+        if helix or sheet:
+            return "favored"
+        return "allowed" if -120 <= phi <= -20 else "outlier"
+
+    def helix(pad: float) -> bool:
+        return (-140 - pad) <= phi <= (-30 + pad) and (-90 - pad) <= psi <= (45 + pad)
+
+    def sheet(pad: float) -> bool:
+        return phi <= (-40 + pad) and ((80 - pad) <= psi <= 180 or -180 <= psi <= (-160 + pad))
+
+    if helix(0) or sheet(0):
+        return "favored"
+    if helix(20) or sheet(20):
+        return "allowed"
+    return "outlier"
+
+
+def _ramachandran(args: dict, ctx: Ctx) -> Result:
+    """Phi and psi from backbone N, CA, C. A residue is scored only when both angles exist."""
+    text = _structure_arg(args, "structure", ctx)
+    chains = _residues_by_chain(text)
+    wanted = args.get("chain")
+    if wanted is not None:
+        if not isinstance(wanted, str) or not wanted.strip() or wanted.strip() not in chains:
+            have = ", ".join(chains)
+            raise StepError(f"chain must be one of: {have}")
+        chains = {wanted.strip(): chains[wanted.strip()]}
+    per = args.get("per_residue", True)
+    if not isinstance(per, bool):
+        raise StepError("per_residue must be true or false")
+    rows: list[dict[str, Any]] = []
+    counts = {"favored": 0, "allowed": 0, "outlier": 0}
+    n_residues = 0
+    for chain, residues in chains.items():
+        n_residues += len(residues)
+        for i, res in enumerate(residues):
+            prev_c = residues[i - 1].atoms.get("C") if i else None
+            nxt_n = residues[i + 1].atoms.get("N") if i + 1 < len(residues) else None
+            n, ca, c = res.atoms.get("N"), res.atoms.get("CA"), res.atoms.get("C")
+            phi = dihedral(prev_c, n, ca, c) if prev_c and n and ca and c else None
+            psi = dihedral(n, ca, c, nxt_n) if n and ca and c and nxt_n else None
+            if phi is None or psi is None:
+                continue
+            klass = ramachandran_class(phi, psi, res.aa)
+            counts[klass] += 1
+            if per:
+                rows.append({"id": f"{chain}:{res.label}", "aa": res.aa, "phi": round(phi, 1), "psi": round(psi, 1), "class": klass})
+    scored = sum(counts.values())
+    if scored == 0:
+        raise StepError("no residue has both phi and psi; the chain needs N, CA and C on at least three consecutive residues")
+    data: dict[str, Any] = {
+        "chains": list(chains),
+        "n_residues": n_residues,
+        "n_scored": scored,
+        "n_favored": counts["favored"],
+        "n_allowed": counts["allowed"],
+        "n_outlier": counts["outlier"],
+        "outlier_fraction": round(counts["outlier"] / scored, 4),
+        "note": "Box classifier of phi and psi, not a MolProbity contour. Terminal residues without both angles are not scored.",
+    }
+    if per:
+        data["residues"] = rows
+    return Result(data)
+
+
+def _clean_aa(value: Any, name: str) -> str:
+    if not isinstance(value, str):
+        raise StepError(f"{name} must be an amino-acid sequence")
+    seq = re.sub(r"\s+", "", value).upper()
+    if not seq or len(seq) > 2000 or not re.fullmatch(r"[ACDEFGHIKLMNPQRSTVWY]+", seq):
+        raise StepError(f"{name} must be 1 to 2000 letters from the 20 standard amino acids")
+    return seq
+
+
+def smith_waterman(query: str, target: str) -> dict[str, Any]:
+    """Local alignment. Match +2, mismatch -1, linear gap -2. Identity is matches over alignment columns."""
+    n, m = len(query), len(target)
+    if n * m > MAX_ALIGN_CELLS:
+        raise StepError(f"sequences of {n} and {m} residues are too long to align")
+    match, mismatch, gap = 2, -1, -2
+    score = [[0] * (m + 1) for _ in range(n + 1)]
+    trace = bytearray((n + 1) * (m + 1))
+    best = bi = bj = 0
+    width = m + 1
+    for i in range(1, n + 1):
+        ai = query[i - 1]
+        row, prev = score[i], score[i - 1]
+        for j in range(1, m + 1):
+            diag = prev[j - 1] + (match if ai == target[j - 1] else mismatch)
+            up, left = prev[j] + gap, row[j - 1] + gap
+            val, move = diag, 1
+            if up > val:
+                val, move = up, 2
+            if left > val:
+                val, move = left, 3
+            if val <= 0:
+                val, move = 0, 0
+            row[j] = val
+            trace[i * width + j] = move
+            if val > best:
+                best, bi, bj = val, i, j
+    if best == 0:
+        return {"score": 0, "matches": 0, "alignment_length": 0, "identity": 0.0,
+                "query_start": 0, "query_end": 0, "target_start": 0, "target_end": 0,
+                "query_aligned": "", "target_aligned": ""}
+    qa: list[str] = []
+    ta: list[str] = []
+    i, j, end_i, end_j = bi, bj, bi, bj
+    while i > 0 and j > 0 and trace[i * width + j]:
+        move = trace[i * width + j]
+        if move == 1:
+            qa.append(query[i - 1])
+            ta.append(target[j - 1])
+            i, j = i - 1, j - 1
+        elif move == 2:
+            qa.append(query[i - 1])
+            ta.append("-")
+            i -= 1
+        else:
+            qa.append("-")
+            ta.append(target[j - 1])
+            j -= 1
+    qa.reverse()
+    ta.reverse()
+    matches = sum(1 for left, right in zip(qa, ta) if left == right)
+    length = len(qa)
+    return {
+        "score": best,
+        "matches": matches,
+        "alignment_length": length,
+        "identity": round(matches / length, 4) if length else 0.0,
+        "query_start": i + 1,
+        "query_end": end_i,
+        "target_start": j + 1,
+        "target_end": end_j,
+        "query_aligned": "".join(qa),
+        "target_aligned": "".join(ta),
+    }
+
+
+def _identity(args: dict, ctx: Ctx) -> Result:
+    query = _clean_aa(args.get("query"), "query")
+    target = _clean_aa(args.get("target"), "target")
+    aligned = smith_waterman(query, target)
+    aligned["query_length"] = len(query)
+    aligned["target_length"] = len(target)
+    aligned["note"] = "Smith–Waterman local alignment (match +2, mismatch -1, gap -2). Identity is matches over the aligned columns, including gaps."
+    return Result(aligned)
+
+
 TOOLS = [
+    Tool(
+        "local.ramachandran",
+        "Backbone Ramachandran check from N, CA and C. Each scored residue is favored, allowed, or an outlier. Free, and not a MolProbity contour.",
+        "ok",
+        (
+            P("structure", "structure", "PDB or mmCIF: `file:<run path>`, a structure_file from an earlier step, or inline text", required=True),
+            P("chain", "string", "score only this chain; omit to score every protein chain"),
+            P("per_residue", "boolean", "include phi, psi and class for each scored residue", default=True),
+        ),
+        {
+            "chains": "chain ids scored",
+            "n_residues": "protein residues with a CA",
+            "n_scored": "residues with both phi and psi",
+            "n_favored": "residues in a favored box",
+            "n_allowed": "residues in the wider allowed box",
+            "n_outlier": "residues outside both boxes",
+            "outlier_fraction": "n_outlier / n_scored",
+            "residues": "per residue: {id, aa, phi, psi, class}; omitted when per_residue is false",
+            "note": "what the boxes are and are not",
+        },
+        handler=_ramachandran,
+        note="Phi is C(previous)-N-CA-C and psi is N-CA-C-N(next). A residue without both angles is not scored. "
+             "The boxes are a simple favored/allowed split, wider for glycine and narrower in phi for proline. They are not MolProbity.",
+    ),
+    Tool(
+        "local.identity",
+        "Smith–Waterman local alignment of two protein sequences. Reports the aligned identity, not a global identity. Free.",
+        "ok",
+        (
+            P("query", "string", "one amino-acid sequence, 1 to 2000 residues", required=True),
+            P("target", "string", "the sequence to align it against, 1 to 2000 residues", required=True),
+        ),
+        {
+            "identity": "matches / alignment columns, 0 to 1",
+            "matches": "identical columns",
+            "alignment_length": "columns in the local alignment, including gaps",
+            "score": "Smith–Waterman score (match +2, mismatch -1, gap -2)",
+            "query_start": "first query residue in the alignment, 1-based",
+            "query_end": "last query residue in the alignment, 1-based",
+            "target_start": "first target residue in the alignment, 1-based",
+            "target_end": "last target residue in the alignment, 1-based",
+            "query_aligned": "query side of the alignment, gaps as -",
+            "target_aligned": "target side of the alignment, gaps as -",
+            "query_length": "query residues",
+            "target_length": "target residues",
+            "note": "local alignment, not global",
+        },
+        handler=_identity,
+        note="Local alignment only. A shared motif scores high even when the rest of the two sequences disagree. "
+             "Identity counts a gap column, so a gappy alignment is lower than the same matches over a gap-free span.",
+    ),
     Tool(
         "local.self_consistency",
         "Design-vs-prediction self-consistency: superpose a refolded (predicted) complex on the designed complex using the target chain, then "

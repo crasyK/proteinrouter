@@ -10,6 +10,8 @@ Statuses:
   blocked    known not to work from our side (reason says why)
   planned    wanted, not implemented in this runner yet
 Only ok and untested tools can run. skill.md lists the rest as unavailable.
+A recorded script is not in this table until a different person accepts it
+(`proposals.py`). An accepted script is untested, free, and has no gate.
 
 An untested tool also carries a `risk` (low, medium, high) and a one-line `risk_reason`, so a
 planner can tell "never run, cheap" from "never run, long and queue-prone". The scale is defined

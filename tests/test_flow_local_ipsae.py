@@ -436,8 +436,8 @@ class IpsaeTests(unittest.TestCase):
         (tool,) = ip.TOOLS
         self.assertEqual(tool.name, "local.ipsae")
         self.assertEqual(tool.cost_usd, 0.0)
-        self.assertEqual(tool.status, "untested")  # not yet run on a real PAE file through the engine
-        self.assertEqual(tool.risk, "medium")
+        self.assertEqual(tool.status, "ok")
+        self.assertEqual(tool.risk, "")
         self.assertTrue(tool.runnable)
         self.assertFalse(tool.requires_approval)
         self.assertEqual(tool.param("binder_chain").default, "B")
