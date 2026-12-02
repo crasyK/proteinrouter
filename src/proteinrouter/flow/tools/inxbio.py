@@ -81,7 +81,7 @@ def _key() -> str:
 
 def _http(method: str, url: str, body: bytes | None = None, headers: dict[str, str] | None = None) -> tuple[int, bytes]:
     """One HTTP call; (status, body) for any status, _NetError on network failure. Tests replace this."""
-    hdrs = {"User-Agent": "justbond-flow/0.1", "Accept": "application/json, text/event-stream"}
+    hdrs = {"User-Agent": "proteinrouter-flow/0.1", "Accept": "application/json, text/event-stream"}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=body, headers=hdrs, method=method)
     try:
@@ -213,7 +213,7 @@ def _id(value: Any, what: str) -> str:
 
 
 def new_history(ctx: Ctx, tool: str) -> str:
-    h = call_tool("create_history", {"name": f"justbond-flow {tool} {ctx.idempotency_key[:8]}"})
+    h = call_tool("create_history", {"name": f"proteinrouter-flow {tool} {ctx.idempotency_key[:8]}"})
     return _id(h.get("id"), "history")
 
 
@@ -536,7 +536,7 @@ TOOLS: list[Tool] = [
             "The same sequence of MCP calls was run by hand on 27 Nov (ubiquitin, 90 s, ptm 0.77, plddt 0.82, structure fetched), "
             "but this handler has not run through the flow engine, so it stays untested. The dollar cost is not shown by InXBio: "
             "cost_usd is a guess. Guard: refuses above INXBIO_MAX_USD_PER_JOB (default 2) and INXBIO_MAX_USD_TOTAL (default 10 per runner process). "
-            "Each call creates one InXBio history named 'justbond-flow ...'. A cancelled run cannot stop the remote job."
+            "Each call creates one InXBio history named 'proteinrouter-flow ...'. A cancelled run cannot stop the remote job."
         ),
     ),
     Tool(

@@ -2,7 +2,7 @@
 
 No account, no key, no SLA. These are shared public services: they throttle and go down,
 and the ColabFold server stores queries, so send only public or generic sequences.
-HTTP is done here (not through justbond.free_providers) so the handlers can retry on
+HTTP is done here (not through proteinrouter.free_providers) so the handlers can retry on
 429/5xx with backoff, stop when the run is cancelled, and refuse redirects to other hosts.
 """
 

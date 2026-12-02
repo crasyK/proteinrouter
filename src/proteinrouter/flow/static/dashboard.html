@@ -7,11 +7,6 @@
 <title>ProteinRouter</title>
 <style>
 
-  @font-face {
-    font-family: "Digitalis";
-    src: url("/digitalis.ttf") format("truetype");
-    font-display: swap;
-  }
   :root {
     --paper: #f4f2ec;
     --ink: #1c1b19;
@@ -1804,7 +1799,7 @@ function authHeaders(json) {
 }
 function clearToken(message) {
   token = null;
-  try { sessionStorage.removeItem("jb_token"); } catch (err) {}
+  try { sessionStorage.removeItem("pr_token"); } catch (err) {}
   showGate(message || "Token rejected.");
 }
 function explain(body, statusText) {
@@ -2774,7 +2769,7 @@ document.getElementById("gateform").addEventListener("submit", function (event) 
   var value = document.getElementById("tokin").value.trim();
   if (!value) return;
   token = value;
-  try { sessionStorage.setItem("jb_token", value); } catch (err) {}
+  try { sessionStorage.setItem("pr_token", value); } catch (err) {}
   document.getElementById("tokin").value = "";
   document.getElementById("gate").hidden = true;
   loadRuns();
@@ -2783,11 +2778,11 @@ document.getElementById("gateform").addEventListener("submit", function (event) 
 var params = new URLSearchParams(location.search);
 if (params.get("token")) {
   token = params.get("token");
-  try { sessionStorage.setItem("jb_token", token); } catch (err) {}
+  try { sessionStorage.setItem("pr_token", token); } catch (err) {}
   params.delete("token");
   history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params.toString() : "") + location.hash);
 }
-if (!token) { try { token = sessionStorage.getItem("jb_token"); } catch (err) { token = null; } }
+if (!token) { try { token = sessionStorage.getItem("pr_token"); } catch (err) { token = null; } }
 var poll = null;
 renderFork(null);
 if (!token) showGate("");

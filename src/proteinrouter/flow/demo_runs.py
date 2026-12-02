@@ -60,15 +60,15 @@ DEMO_NAMES = {
 }
 # Who ran it, and which run it was forked or cloned from. The demo flag stays on the record; the name does not say "demo".
 LINEAGE = {
-    "generation": {"by": "mark"},
-    "comparison": {"by": "ada", "parent": "generation", "branch": "rfd3", "intent": "same_question_swap_generator"},
-    "comparison3": {"by": "bene", "parent": "comparison", "branch": "bindcraft", "intent": "same_question_add_arm"},
-    "failed": {"by": "ada", "parent": "generation", "branch": "long-sequence", "intent": "same_question_swap_input"},
-    "metal": {"by": "kai", "parent": "generation", "branch": "zinc-site", "intent": "clone"},
-    "validation": {"by": "mark"},
-    "calfail": {"by": "bene", "parent": "validation", "branch": "weak-controls", "intent": "same_question_swap_controls"},
-    "ipsae": {"by": "meg", "parent": "validation", "branch": "ipsae", "intent": "same_target_extra_score"},
-    "cancelled": {"by": "ada", "parent": "validation", "branch": "fcrn", "intent": "same_question_add_control"},
+    "generation": {"by": "alex"},
+    "comparison": {"by": "blair", "parent": "generation", "branch": "rfd3", "intent": "same_question_swap_generator"},
+    "comparison3": {"by": "casey", "parent": "comparison", "branch": "bindcraft", "intent": "same_question_add_arm"},
+    "failed": {"by": "blair", "parent": "generation", "branch": "long-sequence", "intent": "same_question_swap_input"},
+    "metal": {"by": "drew", "parent": "generation", "branch": "zinc-site", "intent": "clone"},
+    "validation": {"by": "alex"},
+    "calfail": {"by": "casey", "parent": "validation", "branch": "weak-controls", "intent": "same_question_swap_controls"},
+    "ipsae": {"by": "eden", "parent": "validation", "branch": "ipsae", "intent": "same_target_extra_score"},
+    "cancelled": {"by": "blair", "parent": "validation", "branch": "fcrn", "intent": "same_question_add_control"},
 }
 DEMO_SPEC_FILES = {
     "validation": SPEC_DIR / "validation.spec.json", "generation": SPEC_DIR / "generation.spec.json",

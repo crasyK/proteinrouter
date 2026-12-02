@@ -323,7 +323,7 @@ def catalog_json(catalog: Catalog) -> dict[str, Any]:
     }
 
 
-def render(catalog: Catalog, public_url: str = "https://protein.nedilko.tech", max_run_usd: float = 5.0) -> str:
+def render(catalog: Catalog, public_url: str = "http://127.0.0.1:8801", max_run_usd: float = 5.0) -> str:
     runnable = [t for t in catalog.tools.values() if t.runnable]
     unavailable = [t for t in catalog.tools.values() if not t.runnable]
     out: list[str] = []

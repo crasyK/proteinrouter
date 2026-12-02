@@ -35,7 +35,6 @@ class DashboardPage(unittest.TestCase):
             "Workflow",
             "Decision",
             "PROTEINROUTER",
-            "/digitalis.ttf",
             "history.replaceState",
         ):
             self.assertIn(needle, self.text, needle)

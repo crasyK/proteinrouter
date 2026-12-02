@@ -19,7 +19,7 @@ Genre gravity from the recommend pass, not copied as a layout: dark paper, grote
 
 ## What this page drops
 
-The live console is a dense three-pane ops surface. This version keeps none of that chrome.
+This study keeps none of the old ops-console chrome. The live page is the ledger dashboard.
 
 - Run list, filters, and chips
 - Activity firehose and the event stream

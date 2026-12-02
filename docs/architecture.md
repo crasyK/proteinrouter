@@ -13,7 +13,7 @@ Post-mortem reconstruction of the 24-hour Mainz binder campaign (`docs/research-
 
 1. **Provenance loss & silent state corruption (Primary Pain):** 40–45% of follow-up agent calls were rework caused by unrecorded model parameters, `rank_0` confidence paired with `model_4` coordinates, cached blanks parsed as `0.0`, four colliding candidate-naming schemes, and selection rules changed without versioned diffs.
 2. **Dark-matter local compute (Agent Bypass):** Whenever a team's shared runner lacked a CPU scorer (`Aggrescan3D`, `ipSAE`, `RMSD`, `Ramachandran`) or exposed a 2,000-line passive doc instead of compact tools, agents wrote ad-hoc local scripts whose inputs, code hashes, and failure modes vanished inside individual laptop transcripts.
-3. **Inter-teammate & inter-agent context loss:** Biologists held domain judgment (epitope selection, FcRn/Sudlow exclusions, positive/negative controls) while coding agents executed pipelines on isolated machines. Pasting chat blocks into WhatsApp acted as a lossy, unindexed message bus.
+3. **Inter-teammate & inter-agent context loss:** Biologists held domain judgment (epitope selection, FcRn/Sudlow exclusions, positive/negative controls) while coding agents executed pipelines on isolated machines. Pasting chat blocks into group messaging apps acted as a lossy, unindexed message bus.
 4. **Provider heterogeneity over raw compute scarcity:** Compute spend was ~1% of budget (~$11 of ~$1,100), whereas silent provider traps (weak default sampling, crop-only validation false positives, undocumented payload caps, early-returning poll endpoints) cost hours. Routing is valuable specifically as **budget-capped spillover + preflight trap prevention**, not credit arbitrage.
 
 ### 1.2 Core value proposition
@@ -25,7 +25,7 @@ ProteinRouter is a **single-command self-hostable team anchor** where:
 ### 1.3 Non-goals (v0.2)
 - Reselling hosted GPU compute or multi-tenant SaaS billing.
 - Replacing Git, Nextflow, or Slurm for massive enterprise omics pipelines.
-- Autonomous wet-lab execution (wet-lab ordering/assay join is bounded to validated construct export + assay CSV/API ingestion behind screening gates).
+- Hands-on lab automation (any later assay or export join stays behind screening gates and human approval).
 
 ---
 
@@ -42,7 +42,7 @@ We keep the **deployment footprint to a single Python >=3.11 process** (`uv run 
 | **Runtime & Packaging** | Python >=3.11 stdlib only | Python >=3.11 core, **zero required runtime packages** (decided). Plotting libraries such as matplotlib stay in the scripts a team runs through `proteinrouter exec`, so a figure lands in the store without the server importing them. | Clones and runs in <2 seconds anywhere (`python3` or `uvx`), zero native compile issues on macOS/Linux/WSL. |
 | **Canonical Storage** | Flat `runs/<id>/*.json` + duplicated `.npz`/`.cif` files | **Immutable JSON records** (git-friendly) + **`sha256` Content-Addressed Store (`runs/_cas/`)** | Eliminates 650 MB duplicate PAE/PDB bloat; immutable JSON files can be committed or pushed to a Git repo directly. |
 | **Query & Graph Index** | Directory `stat()` scan on `GET /runs` | **Derived SQLite index (`sqlite3` stdlib, `WAL` mode + `FTS5`)** | Built into Python stdlib; gives <1 ms filtering by candidate sequence, lineage parent, metric gate, or full-text decision search without running Postgres. Rebuildable from JSON records at any time (`flow reindex`). |
-| **Live Transport** | Threaded HTTP/1.1 + SSE (`events.py`) | Keep **SSE + optimistic UI** + JSON-RPC **MCP (stdio + Streamable HTTP `/mcp`)** | SSE already streams cleanly through Cloudflare tunnels (`protein.nedilko.tech`) without WebSocket proxy headaches. |
+| **Live Transport** | Threaded HTTP/1.1 + SSE (`events.py`) | Keep **SSE + optimistic UI** + JSON-RPC **MCP (stdio + Streamable HTTP `/mcp`)** | SSE already streams cleanly through reverse proxies and Cloudflare tunnels without WebSocket proxy headaches. |
 | **Frontend Dashboard** | Single-file `static/dashboard.html` (~3.1k lines vanilla JS) | Modular zero-build files in `static/` (decided). A paid hosted product can replace this later without changing the ledger. | Instant page loads, keyboard-driven candidate table, interactive DAG + fork modal, inline 3D viewer (`Mol*` / `3Dmol.js` lazy-loaded on structure click) without requiring `npm install` to run the server. |
 
 ---
@@ -277,7 +277,7 @@ Empirical tool-use studies (`O12`: [arXiv:2605.24660](https://arxiv.org/abs/2605
 
 ### 6.2 Biosecurity & target governance (`catalog.py` `GATES`)
 - **Target provenance:** Runs record target PDB/UniProt accession or sequence hash at submission.
-- **Synthesis / export gate (`biosecurity_screen_configured`):** Any future tool that exports DNA synthesis orders (Twist/IDT/Adaptyv) or externalizes final construct tables declares `gate="biosecurity_screen_configured"` and `requires_approval=True`, verifying constructs against a configured screening endpoint (`FLOW_SCREENING_URL`, e.g., IBBIS Common Mechanism or SecureDNA) plus explicit human sign-off.
+- **Export-style screening gate (`biosecurity_screen_configured`):** Tools that would export final construct tables declare `gate="biosecurity_screen_configured"` and `requires_approval=True`, so they need a configured `FLOW_SCREENING_URL` plus explicit human sign-off before they run.
 
 ### 6.3 Verified handoff & archive export (`flow bundle`)
 `python3 -m proteinrouter.flow bundle --campaign <slug> --out handoff.zip` produces a self-verifying archive containing:
@@ -336,4 +336,4 @@ The ledger in `src/proteinrouter/flow` is the product. The page at `/` is the le
 - Catalog gaps. `POST /catalog/gaps` records a missing capability and the fallback run.
 - Script proposals. A succeeded external script can be proposed as `script.<slug>`. It is not callable until a different person accepts it. The accepted tool has no cost, no approval, and no gate, and it stays untested until a run uses its fixture.
 - Local scorers. `local.aggregation` and `local.ipsae` are `ok` on synthetic fixtures. `local.ramachandran` and Smith–Waterman `local.identity` are pure-Python tools in the catalog.
-- Ledger dashboard. `/` and `/dashboard` serve `static/dashboard.html`. It lists runs, draws the fork tree and the workflow, and downloads a run as a zip. `protein.nedilko.tech` still fronts the justbond process, so that hostname does not serve this page yet.
+- Ledger dashboard. `/` and `/dashboard` serve `static/dashboard.html`. It lists runs, draws the fork tree and the workflow, and downloads a run as a zip. The same file is what a public reverse proxy should front when `FLOW_PUBLIC_URL` is set.

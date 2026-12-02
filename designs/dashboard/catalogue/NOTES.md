@@ -2,7 +2,7 @@
 
 A quiet, light, monochrome catalogue of candidate ids and official panels for the ProteinRouter ledger. One reading column. Each row is a candidate (`seq_` + 16 hex) or an official panel (`p-` + 12 hex), with the run it came from, a current or stale mark, and the decision that cited it.
 
-The live dashboard stays the three-pane console. This file does not replace it. Sample rows are hardcoded. Nothing on the page polls workers, spends budget, approves a step, or invalidates a run.
+This file does not replace the live ledger dashboard. Sample rows are hardcoded. Nothing on the page polls workers, spends budget, approves a step, or invalidates a run.
 
 ## Page
 

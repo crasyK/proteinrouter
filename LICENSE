@@ -1,0 +1,125 @@
+ProteinRouter Personal Use License
+==================================
+
+Copyright (c) 2026 ProteinRouter authors
+
+This is a source-available license. It is not an OSI-approved open-source
+license. Team deployments and commercial use require a separate written
+license from the copyright holder (see COMMERCIAL.md).
+
+Acceptance
+----------
+
+In order to get any license under these terms, you must agree to them as
+both strict obligations and conditions to all your licenses. You must also
+comply with ACCEPTABLE_USE.md, which is incorporated into these terms.
+
+Copyright License
+-----------------
+
+The licensor grants you a copyright license for the software to do everything
+you might do with the software that would otherwise infringe the licensor's
+copyright in it, but only for a Permitted Purpose, and only while you comply
+with these terms and ACCEPTABLE_USE.md. You may only distribute the software
+according to the Distribution License below, and may only make changes or new
+works based on the software according to the Changes and New Works License
+below.
+
+Permitted Purpose
+-----------------
+
+A Permitted Purpose is use by a single natural person for personal study,
+hobby projects, personal experimentation, or individual non-commercial
+research, without any anticipated commercial application, and without
+providing the software as a shared service to other people.
+
+The following are not a Permitted Purpose under this license and require a
+separate written license from the copyright holder:
+
+1. Use by or on behalf of a company, partnership, startup, lab group,
+   research team, class, organization, or other multi-person group.
+2. Deploying, operating, or hosting the software so that more than one person
+   can submit runs, share API tokens, or use a shared dashboard, MCP endpoint,
+   or run store.
+3. Any commercial purpose, including paid research, contract research,
+   consulting, SaaS, hosted offerings, or internal business use.
+4. Offering the software, or access to it, to third parties as a product or
+   service.
+
+Distribution License
+--------------------
+
+The licensor grants you an additional copyright license to distribute copies
+of the software, with or without changes permitted by the Changes and New
+Works License, only when:
+
+1. every recipient also receives these terms, ACCEPTABLE_USE.md, COMMERCIAL.md,
+   and any Required Notice lines provided with the software; and
+2. you do not charge for the software itself; and
+3. you do not grant recipients broader rights than these terms allow.
+
+Changes and New Works License
+-----------------------------
+
+The licensor grants you an additional copyright license to make changes and
+new works based on the software for a Permitted Purpose. Any distribution of
+those changes or new works must stay under these same terms.
+
+Notices
+-------
+
+You must ensure that anyone who gets a copy of any part of the software from
+you also gets a copy of these terms, ACCEPTABLE_USE.md, and COMMERCIAL.md, as
+well as copies of any plain-text lines beginning with `Required Notice:` that
+the licensor provided with the software.
+
+Required Notice: Copyright (c) 2026 ProteinRouter authors
+
+Patent License
+--------------
+
+The licensor grants you a patent license for the software that covers patent
+claims the licensor can license, or becomes able to license, that you would
+infringe by using the software for a Permitted Purpose. If you make any
+written claim that the software infringes or contributes to infringement of
+any patent, your patent license for the software granted under these terms
+ends immediately.
+
+No Other Rights
+---------------
+
+These terms do not allow you to sublicense or transfer any of your licenses
+to anyone else, or prevent the licensor from granting licenses to anyone else.
+These terms do not imply any other licenses. Fair-use or similar rights under
+applicable law are not limited by these terms.
+
+Violations
+----------
+
+The first time you are notified in writing that you have violated any of these
+terms, or done anything with the software not covered by your licenses, your
+licenses can nonetheless continue if you come into full compliance with these
+terms, and take practical steps to correct past violations, within 32 days of
+receiving notice. Otherwise, all your licenses end immediately. Use that
+violates ACCEPTABLE_USE.md ends your licenses immediately.
+
+No Liability
+------------
+
+As far as the law allows, the software comes as is, without any warranty or
+condition, and the licensor will not be liable to you for any damages arising
+out of these terms or the use or nature of the software, under any kind of
+legal claim.
+
+Definitions
+-----------
+
+The **licensor** is the individual or entity offering these terms, and the
+**software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your licenses** are all the licenses granted to you for the software under
+these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

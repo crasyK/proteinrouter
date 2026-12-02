@@ -114,7 +114,7 @@ INPUT_TYPES = ("string", "integer", "number", "boolean", "json", "list", "fasta"
 
 SPEC_SCHEMA: dict[str, Any] = {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "title": "justbond run spec",
+    "title": "proteinrouter run spec",
     "type": "object",
     "required": ["spec_version", "name", "steps"],
     "additionalProperties": False,

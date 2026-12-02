@@ -20,7 +20,7 @@ The open sample is `hsa-7djn-site-map`: waiting for approval, forked from `hsa-8
 
 ## Left out of the live console
 
-The live page is a three-pane ops console: run list, run detail, activity stream, and system stats, under a bar of connection state, view tabs, and key stats.
+When this study was drawn, the live page was a three-pane ops console: run list, run detail, activity stream, and system stats, under a bar of connection state, view tabs, and key stats. The live page is now the ledger dashboard.
 
 This version leaves out:
 

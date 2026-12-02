@@ -1,4 +1,4 @@
-"""Offline tests for the Nebius design tools (src/justbond/flow/tools/sciai_design.py).
+"""Offline tests for the Nebius design tools (src/proteinrouter/flow/tools/sciai_design.py).
 
 No network: the Nebius client is a fake. Result fixtures in tests/fixtures/sciai_design/
 are small real outputs from 27 Nov (ProteinMPNN native, AntiFold, ESM-IF1, RFdiffusion).

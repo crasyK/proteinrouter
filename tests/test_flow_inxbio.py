@@ -193,7 +193,7 @@ class Esmfold2Test(Base):
 
         with mock.patch.object(inxbio._opener, "open", fake_open):
             inxbio._http("POST", URL, b"{}", {})
-        self.assertEqual(seen["user-agent"], "justbond-flow/0.1")
+        self.assertEqual(seen["user-agent"], "proteinrouter-flow/0.1")
 
     def test_job_error_reports_stderr(self):
         api = FakeMcp(job_states=("running", "error"))

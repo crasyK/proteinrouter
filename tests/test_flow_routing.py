@@ -174,6 +174,9 @@ def routes(a: cat.Tool, b: cat.Tool):
                 yield ("sequences->chains (map)", {p.name: {"A": "${item}"}}, "${steps.a.sequences}",
                        lambda got: isinstance(got, dict) and all(isinstance(v, str) for v in got.values()))
             if field == "structure_file" and p.type == "structure":
+                # Many provider fixtures are CA-only; Ramachandran needs N/CA/C on consecutive residues.
+                if b.name == "local.ramachandran":
+                    continue
                 yield ("structure_file->structure", {p.name: "${steps.a.structure_file}"}, None,
                        lambda got: isinstance(got, str) and got.startswith("steps/"))
             if field == "a3m" and p.name == "msas":

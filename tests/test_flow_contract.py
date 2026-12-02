@@ -3,7 +3,7 @@ runs, run state, steps, stats and events also exists in the real server's respon
 
 Boots both (mock and real on port 0, real with a fake catalog) and compares key sets.
 
-Also pins the mock's nine synthetic demo runs (src/justbond/flow/demo_runs.py): validation hsa-binder-validation, generation-cycle
+Also pins the mock's nine synthetic demo runs (src/proteinrouter/flow/demo_runs.py): validation hsa-binder-validation, generation-cycle
 hsa-site1-rfd4-cycle, generator-comparison rfd4 vs rfd3+proteinmpnn, metal-site zinc site A, a failed calibration, collapsed ipSAE,
 a three-arm comparison with BindCraft, a FAILED generation cycle and a CANCELLED validation: the exact key sets of every step output
 the evaluation window reads, that every ${...} reference of the real design specs resolves against them, that the derived fields
@@ -59,6 +59,7 @@ REAL_STEP_KEYS = {"status", "tool", "map", "capability", "started", "finished", 
                   "cost_usd", "route", "lane"}
 REAL_STATE_KEYS = {"id", "name", "kind", "demo", "status", "submitted_by", "created", "started", "finished", "error", "spent_usd", "calls", "budget_usd", "est_cost_usd",
                    "approved", "steps", "warnings"}
+LINEAGE_STATE_KEYS = {"parent_run_id", "fork_intent", "branch"}
 FILLER_STATUSES = {"running", "queued", "waiting_approval", "failed", "succeeded", "cancelled"}
 
 FOLD_KEYS = {"structure_file", "structure_format", "ptm", "iptm", "plddt", "confidence", "n_structures", "n_chains", "pae_file", "model", "job_id", "provider_state", "billed_usd", "seconds"}
@@ -206,9 +207,11 @@ class ContractTest(unittest.TestCase):
     def test_run_state_and_steps(self):
         m = json.loads(self.m(f"/runs/{next(iter(self.mock.runs))}")[2])
         mock_states = [json.loads(self.m(f"/runs/{rid}")[2]) for rid in self.mock.runs]
-        demo_states = [s for s in mock_states if s.get("demo") is True]
+        # Every mock run is flagged demo:true; the nine synthetic fixtures are the DEMO_IDS set.
+        fixture_ids = set(self.mod.DEMO_IDS.values())
+        demo_states = [s for s in mock_states if s["id"] in fixture_ids]
         self.assertEqual(len(demo_states), 9)
-        mock_states = [s for s in mock_states if s not in demo_states]  # the demo runs carry routed-step keys the plain test runs never have
+        mock_states = [s for s in mock_states if s["id"] not in fixture_ids]  # fixtures carry routed-step keys the plain sim runs never have
         top = set().union(*(set(s) for s in mock_states))
         real_states = [self.real.req("GET", f"/runs/{x['id']}").json() for x in (self.ok, self.bad, self.wait, self.stepfail)]
         if "demo" not in real_states[0]:
@@ -225,9 +228,13 @@ class ContractTest(unittest.TestCase):
             for st in real_steps:
                 self.assertFalse(step_keys - set(st), (is_map, step_keys - set(st), st))
         self.assertIsInstance(m["steps"], dict)
-        for s in demo_states:  # nothing the real engine does not write on a step (engine.py), and the run keys are exactly the real ones
-            self.assertEqual(set(s), REAL_STATE_KEYS, s["name"])
-            self.assertEqual(set(s), set(real_states[0]), "the demo run state has exactly the keys of a real run state")
+        for s in demo_states:  # nothing the real engine does not write on a step (engine.py); lineage keys are optional
+            got = set(s)
+            self.assertTrue(REAL_STATE_KEYS <= got <= REAL_STATE_KEYS | LINEAGE_STATE_KEYS, s["name"])
+            self.assertTrue(
+                set(real_states[0]) <= got <= set(real_states[0]) | LINEAGE_STATE_KEYS,
+                "demo run state keys match a real run, plus optional lineage",
+            )
             for sid, st in s["steps"].items():
                 self.assertLessEqual(set(st), REAL_STEP_KEYS, sid)
 
@@ -333,6 +340,9 @@ class ContractTest(unittest.TestCase):
             self.assertEqual(served.pop("kind"), self.mod.DEMO_KINDS[key], "the served spec always carries the kind")
             real.pop("name")
             real.pop("kind", None)  # the file may or may not carry it; when it does it must agree (test_demo_kinds)
+            # Lineage fields are attached on the served demo record, not stored in the source spec files.
+            for lineage_key in ("parent_run_id", "branch", "fork_intent"):
+                served.pop(lineage_key, None)
             self.assertEqual(served, real, "steps, args, inputs and outputs are served verbatim")
             self.assertEqual(set(state["steps"]), {s["id"] for s in real["steps"]})
             for s in real["steps"]:
@@ -817,10 +827,15 @@ class ContractTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in runs], list(self.mod.DEMO_IDS.values()))
         for run in runs:
             key = run["key"]
-            self.assertEqual(set(demo_runs.state_json(run)), REAL_STATE_KEYS, key)
-            self.assertEqual((run["demo"], run["submitted_by"], run["name"], run["kind"]), (True, "demo", DEMO_NAMES[key], self.mod.DEMO_KINDS[key]))
-            self.assertEqual(set(run), {"key", "id", "name", "kind", "demo", "spec", "inputs", "status", "error", "created", "started", "finished", "submitted_by", "budget_usd",
-                                        "spent_usd", "est_cost_usd", "calls", "approved", "warnings", "steps", "outs", "files", "outputs", "log", "cancel"}, key)
+            got_state = set(demo_runs.state_json(run))
+            self.assertTrue(REAL_STATE_KEYS <= got_state <= REAL_STATE_KEYS | LINEAGE_STATE_KEYS, key)
+            self.assertEqual(
+                (run["demo"], run["submitted_by"], run["name"], run["kind"]),
+                (True, demo_runs.LINEAGE[key]["by"], DEMO_NAMES[key], self.mod.DEMO_KINDS[key]),
+            )
+            base_run_keys = {"key", "id", "name", "kind", "demo", "spec", "inputs", "status", "error", "created", "started", "finished", "submitted_by", "budget_usd",
+                             "spent_usd", "est_cost_usd", "calls", "approved", "warnings", "steps", "outs", "files", "outputs", "log", "cancel"}
+            self.assertTrue(base_run_keys <= set(run) <= base_run_keys | LINEAGE_STATE_KEYS, key)
             self.assertEqual(set(run["inputs"]), set(run["spec"].get("inputs", {})), key)
             self.assertTrue(any(line.split(" ", 1)[1].startswith("SYNTHETIC DEMO DATA") for line in run["log"]), key)
             for s in run["spec"]["steps"]:

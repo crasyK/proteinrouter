@@ -509,7 +509,10 @@ class CalibrateTests(Base):
 
 class ModuleShapeTests(unittest.TestCase):
     def test_tools_list(self):
-        self.assertEqual([t.name for t in lg.TOOLS], ["local.self_consistency", "local.calibrate"])
+        self.assertEqual(
+            [t.name for t in lg.TOOLS],
+            ["local.ramachandran", "local.identity", "local.self_consistency", "local.calibrate"],
+        )
         for t in lg.TOOLS:
             self.assertEqual(t.status, "ok")
             self.assertFalse(t.requires_approval)

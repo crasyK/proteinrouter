@@ -12,12 +12,12 @@ Read it as one team at one event, not as market validation. All the agent-histor
 - **Counter-evidence you should weigh:**
   - One strong operator plus agents produced near-complete provenance. The coordination breakdown you describe is not visible in the chat.
   - The team's own post-mortem says strategy, not tooling, decided the result: they missed starting from known backbones.
-  - Miguel, an experienced designer, said "I'm not a fan of letting the agent execute the pipeline."
+  - An experienced designer on the team said they were not a fan of letting the agent execute the pipeline.
   - Biologists judged, agents ran, so a compute board mostly serves one operator.
 
 ## The bypass (confirmed in session 01)
 
-- The agent needed Aggrescan3D. It assumed the tool was in "Marko's catalog". It was an InXBio tool, and the catalog had only GPU models and storage-style tools.
+- The agent needed Aggrescan3D. It assumed the tool was in a teammate's catalog. It was an InXBio tool, and the catalog had only GPU models and storage-style tools.
 - It reimplemented the algorithm locally, pulling the real table from a PyPI wheel. It did the same for ipSAE, Smith-Waterman identity, PRODIGY, Ramachandran and self-consistency RMSD.
 - That local work became the scoring pipeline behind the submission. Neither the router nor InXBio recorded any of it. Only the transcript and leftover scripts did.
 - Session 03 asked for a slide on "the portal that reroutes when a pipeline is full". The agent grepped for router terms, got six hits (including the handoff file), opened none, and told the user it found nothing. The user's visible text never names a router. So the evidence shows the agent did not read its own hits, not that the router was undiscoverable. (Corrected in `research-synthesis.md`.)
@@ -102,4 +102,4 @@ The pre-commit-hook example you gave, where an agent learns a fact and it never 
 
 ## Housekeeping: secrets and personal data in the archives
 
-The chat contains live keys (AMASS, JapanFold, the flow-runner token), a Jupyter URL with a token, an IBAN, your email address and phone numbers. Rotate the keys. `hackdata/` is in `.gitignore`. Strip personal data before anyone else analyses the chat.
+The original chat archives contained live keys (provider tokens and a flow-runner token), a Jupyter URL with a token, and personal contact details. Rotate any keys that may have been exposed. `hackdata/` stays in `.gitignore` and must never be published. Strip personal data before anyone else analyses the chat.

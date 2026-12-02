@@ -12,10 +12,10 @@ We have eight places to run work, and Runpod is not one we plan on (see its row)
 | Nebius H100 box | One H100 80GB, 1.1T free on `/data` | `ssh nebius-h100` (host `rfd-1`, user `rfd`) | BindCraft installed and smoke-tested 27 Nov; how to use it: [nebius-h100-bindcraft.md](nebius-h100-bindcraft.md). No design runs yet |
 | JapanFold | About US$1,100 | Bearer API key; design protocols include `rfd4-binder`, `nanobody-anything` | Key works; balance US$1,100; 7 of 7 smoke jobs ran on generic targets (see below) |
 | InXBio | US$50 | Web UI and `@InXBio` MCP | Tool catalog read live through the MCP on 27 Nov: BindCraft2 (with rank, score, filter and a campaign workflow), RFdiffusion3, RFD4-Proteina with beam search, Boltz-2, Chai-1, ESMFold2, ColabFold, AF2 initial guess, MMseqs2 MSA, ProteinMPNN. **No job run by us yet.** The MCP tools take the key as an `api_key` argument, not only as a header |
-| Runpod | US$500 on the team | Pods over SSH with the `justbond-agent` key | **Out of scope by decision (27 Nov):** the workflow has to fit the 24 hour window and the compute we were given. Nothing in the code uses it |
+| Runpod | US$500 on the team | Pods over SSH with a dedicated agent key kept outside the repo | **Out of scope by decision (27 Nov):** the workflow has to fit the 24 hour window and the compute we were given. Nothing in the code uses it |
 | Claude API, Amass, Exa | US$25, US$200, US$50 | API keys | All three keys are set in `.env`; Exa answers (used to search for this setup) |
 | NVIDIA hosted NIMs | Free tier, rate limited; no credit figure seen | Bearer `NVIDIA_CLOUD_API_KEY` against `https://health.api.nvidia.com/v1/biology/...` | Key works; RFD4 smoke-tested, MSA search, ProteinMPNN and Boltz-2 ran on tiny inputs (see below) |
-| Keyless public services | Free, shared, no SLA | ESM Atlas (ESMFold) and the ColabFold MSA server, via `src/justbond/free_providers.py` | Both tested on 27 Nov; more free providers in `docs/providers.md` |
+| Keyless public services | Free, shared, no SLA | ESM Atlas (ESMFold) and the ColabFold MSA server, via `src/proteinrouter/free_providers.py` | Both tested on 27 Nov; more free providers in `docs/providers.md` |
 | Tamarind Bio | Free plan: 10 jobs a month, 404 tools | REST with an `x-api-key` header (`TAMARIND_API_KEY`) | Account claimed 27 Nov. One esmfold job ran: queued about 5 to 9 minutes, then complete. Carries Proteina-Complexa, BindCraft2 and BoltzGen, which are blocked on Nebius. Spend the 10 jobs carefully |
 | Rowan | Org credits (about 600; GPU costs 3 credits a minute) | REST or `rowan-python` (`ROWAN_API_KEY`) | Co-folding ran: ubiquitin in 79 s for 3.27 credits. The MSA workflow is refused on this plan. Binder design is enabled but not run |
 
@@ -58,7 +58,7 @@ The free endpoints are open to every team, so the NVIDIA endpoint is not an edge
 
 ## NVIDIA hosted endpoints
 
-Client: `src/justbond/nvidia_nim.py` (generic call, retries, helpers) and `src/justbond/nvidia_rfd4.py` (RFD4 request builder and smoke test). Key: `NVIDIA_CLOUD_API_KEY` in `.env`, sent as a Bearer header. Base URL: `https://health.api.nvidia.com/v1/biology/<org>/<model>/<action>`.
+Client: `src/proteinrouter/nvidia_nim.py` (generic call, retries, helpers) and `src/proteinrouter/nvidia_rfd4.py` (RFD4 request builder and smoke test). Key: `NVIDIA_CLOUD_API_KEY` in `.env`, sent as a Bearer header. Base URL: `https://health.api.nvidia.com/v1/biology/<org>/<model>/<action>`.
 
 Probed on 27 Nov with an empty POST body: a 422 means the route exists and the key is accepted. "Ran" means a tiny real input returned a result. Inputs were generic (a 60-residue monomer, ubiquitin, residues 4 to 60 of 7DJN chain A), not an albumin design, and a result says nothing about design quality.
 
@@ -138,7 +138,7 @@ The score is `status_weight * (0.4 + 0.3 * speed + 0.3 * capacity)`. The weights
 
 ## How to call the workspace
 
-Use the MCP endpoint through `src/justbond/sciai.py`; it handles the upload, manifest and polling steps. The key is `SCIAI_API_KEY` in `.env` and goes in a Bearer header.
+Use the MCP endpoint through `src/proteinrouter/sciai.py`; it handles the upload, manifest and polling steps. The key is `SCIAI_API_KEY` in `.env` and goes in a Bearer header.
 
 | Item | Value |
 | --- | --- |
@@ -191,14 +191,14 @@ Run everything from the repo root with `PYTHONPATH=src`. The repo has no commits
 | Path | What it is |
 | --- | --- |
 | `.env` | All keys and logins, gitignored; `.env.example` lists the names |
-| `src/justbond/sciai.py` | Scientific AI client: MCP calls, artifact upload, manifest, submit, wait |
+| `src/proteinrouter/sciai.py` | Scientific AI client: MCP calls, artifact upload, manifest, submit, wait |
 | `scripts/sciai_smoke.py` | One tiny smoke case per model; `submit [case ...]` runs them, `poll` checks them |
 | `designs/smoke_ops.json` | Operation IDs of the smoke jobs, gitignored |
-| `src/justbond/japanfold.py` | JapanFold client; the CLI never submits a design |
+| `src/proteinrouter/japanfold.py` | JapanFold client; the CLI never submits a design |
 | `scripts/japanfold_smoke.py` | One tiny JapanFold job per block (`esmfold2 boltz2 esmc rfd4 rfd3 pxdesign boltzgen`) on generic targets |
-| `src/justbond/nvidia_nim.py` | NVIDIA hosted NIM client: call with retries, endpoint list, MSA, ProteinMPNN, RFdiffusion and Boltz-2 helpers |
-| `src/justbond/nvidia_rfd4.py` | RFD4-Proteina request builder for the hosted endpoint, plus a monomer smoke test |
-| `src/justbond/free_providers.py` | Keyless ESM Atlas fold and ColabFold MSA clients |
+| `src/proteinrouter/nvidia_nim.py` | NVIDIA hosted NIM client: call with retries, endpoint list, MSA, ProteinMPNN, RFdiffusion and Boltz-2 helpers |
+| `src/proteinrouter/nvidia_rfd4.py` | RFD4-Proteina request builder for the hosted endpoint, plus a monomer smoke test |
+| `src/proteinrouter/free_providers.py` | Keyless ESM Atlas fold and ColabFold MSA clients |
 | `scripts/provider_smoke.py` | One small smoke per provider route, writes `designs/provider_smoke.jsonl` (`--list`, `--only`) |
 | `scripts/provider_matrix.py` | Builds `docs/provider_matrix.csv` and the heatmap files from the smoke results |
 | `docs/providers.md` | Free and cheap providers beyond the main ones: what was checked, what was dropped and why |

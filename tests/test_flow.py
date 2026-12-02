@@ -289,6 +289,17 @@ class EngineTest(unittest.TestCase):
 
 class DefaultCatalogTest(unittest.TestCase):
     def test_examples_validate_and_skill_lists_every_runnable_tool(self):
+        from test_flow_router import push_lane_env
+
+        # Capability examples need at least one configured lane on this machine.
+        push_lane_env(
+            self,
+            JAPANFOLD_API_KEY="configured",
+            NVIDIA_CLOUD_API_KEY="configured",
+            SCIAI_API_KEY="configured",
+            H100_SSH_HOST="configured",
+            FLOW_LANE_ORDER=None,
+        )
         c = default_catalog()
         for ex in skillgen.EXAMPLES:
             r = specmod.validate(ex["spec"], c, ex["inputs"])

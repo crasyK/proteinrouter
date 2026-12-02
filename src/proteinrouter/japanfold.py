@@ -17,7 +17,7 @@ from typing import Any
 
 BASE = "https://api.japanfold.aiand.com"
 
-# Protocols from GET /v1/models on 2026-11-27. Re-check with `justbond models`.
+# Protocols from GET /v1/models on 2026-11-27. Re-check against the live JapanFold model list.
 DESIGN_PROTOCOLS = (
     "protein-anything",
     "peptide-anything",

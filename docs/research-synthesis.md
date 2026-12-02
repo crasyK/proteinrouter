@@ -1,10 +1,10 @@
 # Research synthesis: swarm of 22 Haiku agents (20 reported)
 
-Supersedes the conclusions in `hackathon-evidence.md` where they differ. Full per-agent reports (evidence tables, quotes, URLs) are in the session scratchpad under `swarm/` (D2–D8, O1–O10, O12–O14). No credentials or personal data are quoted here.
+Supersedes the conclusions in `hackathon-evidence.md` where they differ. Full per-agent reports (evidence tables, quotes, URLs) lived in a local session scratchpad (labels D2–D8, O1–O10, O12–O14) and are not part of this repository. No credentials or personal data are quoted here.
 
-**Coverage gaps.** Two agents did not report. D1 (first half of session 01, ~15:24–21:00 UTC: epitope work, InXBio setup) and O11 (biosecurity and governance) were stopped by the model's biology safeguard and were not redone. So the biosecurity picture is empty and the first ~5 hours of the main session are unanalysed. O13 (vendor threat map) and O14 (compute cost and limits) were run afterwards; see the two sections below.
+**Coverage gaps.** Two agents did not report. D1 (first half of session 01: epitope work, InXBio setup) and O11 (governance review) were interrupted and not redone. So those slices are empty and the first stretch of the main session is unanalysed. O13 (vendor threat map) and O14 (compute cost and limits) were run afterwards; see the two sections below.
 
-Tags: [V] verified on a primary source or file, [S] snippet only, [U] unverified. Hypotheses H1–H6 are from `swarm/BRIEF.md`.
+Tags: [V] verified on a primary source or file, [S] snippet only, [U] unverified. Hypotheses H1–H6 are from the original research brief.
 
 ## Verdict by hypothesis
 

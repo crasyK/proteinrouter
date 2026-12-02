@@ -13,3 +13,5 @@ flow-serve:
 
 flow-catalog:
 	python3 -m proteinrouter.flow catalog
+
+# After `pip install -e .`, `proteinrouter` is also available as a console script.

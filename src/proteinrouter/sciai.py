@@ -63,7 +63,7 @@ class SciAI:
             {
                 "protocolVersion": "2025-03-26",
                 "capabilities": {},
-                "clientInfo": {"name": "justbond", "version": "0.1.0"},
+                "clientInfo": {"name": "proteinrouter", "version": "0.1.0"},
             },
         )
 

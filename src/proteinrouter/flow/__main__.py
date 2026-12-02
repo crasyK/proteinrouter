@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     runs_default = os.environ.get("FLOW_RUNS_DIR", str(REPO / "runs"))
     max_usd = float(os.environ.get("FLOW_MAX_RUN_USD", "5"))
-    public = os.environ.get("FLOW_PUBLIC_URL", "https://protein.nedilko.tech")
+    public = os.environ.get("FLOW_PUBLIC_URL", "http://127.0.0.1:8801")
 
     sub.add_parser("catalog")
     sub.add_parser("token")

@@ -4,5 +4,12 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
+dist/
+build/
 runs/
 hackdata/
+*.zip.tmp
+ssh/
+*.pem
+id_rsa
+id_ed25519

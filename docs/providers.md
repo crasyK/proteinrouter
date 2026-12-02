@@ -6,8 +6,8 @@ Found on 27 Nov 2026 with Exa (no Firecrawl key in `.env`, so Exa's page fetch d
 
 | Provider | Key | What it does | Status |
 | --- | --- | --- | --- |
-| ESM Atlas | none | ESMFold v1 structure from a sequence, up to about 400 residues | Tested: 76 residues in 0.7 s. `justbond.free_providers.esmatlas_fold` |
-| ColabFold public MSA server | none | MSA for a sequence (UniRef, env DB, PDB70 hits) | Tested: 76 residues in 3.8 s. `justbond.free_providers.colabfold_msa` |
+| ESM Atlas | none | ESMFold v1 structure from a sequence, up to about 400 residues | Tested: 76 residues in 0.7 s. `proteinrouter.free_providers.esmatlas_fold` |
+| ColabFold public MSA server | none | MSA for a sequence (UniRef, env DB, PDB70 hits) | Tested: 76 residues in 3.8 s. `proteinrouter.free_providers.colabfold_msa` |
 
 Both are shared public services with no SLA, and the ColabFold server keeps queries for a while. Use them for generic or already-public sequences, and keep the NVIDIA and JapanFold routes for anything we care about. The ColabFold upload needs `q` as a file part; a plain form field is rejected with "http: no such file".
 

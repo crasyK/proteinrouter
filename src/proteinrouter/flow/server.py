@@ -147,7 +147,6 @@ ROUTES = {
     "schema": (True, ("GET",)),
     "catalog": (True, ("GET",)),
     "dashboard": (True, ("GET",)),
-    "font": (True, ("GET",)),
     "stats": (False, ("GET",)),
     "events": (False, ("GET",)),
     "spec": (False, ("GET",)),
@@ -191,7 +190,7 @@ ROUTES = {
 }
 _TOP = {
     "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
-    "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search", "digitalis.ttf": "font",
+    "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search",
     "aliases": "aliases", "campaigns": "campaigns",
 }
 _RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "history": "history", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
@@ -549,7 +548,7 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
         return raw
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "justbond-flow"
+        server_version = "proteinrouter-flow"
         sys_version = ""
         protocol_version = "HTTP/1.1"
 
@@ -882,14 +881,6 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             except OSError:
                 raise _HttpError(404, "not found") from None
             self._send(200, raw, "text/html", {"Content-Security-Policy": DASHBOARD_CSP})
-
-        def r_font(self):
-            path = DASHBOARD.parent / "digitalis.ttf"
-            try:
-                raw = path.read_bytes()
-            except OSError:
-                raise _HttpError(404, "not found") from None
-            self._send(200, raw, "font/ttf")
 
         def r_spec(self, run_id):
             try:

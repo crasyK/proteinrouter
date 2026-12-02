@@ -214,7 +214,7 @@ def _http(method: str, path: str, body: Any = None) -> tuple[int, dict[str, str]
     key = os.environ.get("TAMARIND_API_KEY", "").strip()
     if not key:
         raise StepError("TAMARIND_API_KEY is not set. Add it to .env (see .env.example).")
-    hdrs = {"x-api-key": key, "Accept": "application/json", "User-Agent": "justbond-flow"}
+    hdrs = {"x-api-key": key, "Accept": "application/json", "User-Agent": "proteinrouter-flow"}
     data = None
     if body is not None:
         data = json.dumps(body).encode()
@@ -235,7 +235,7 @@ def _download(url: str) -> bytes:
     host = parsed.hostname or ""
     if parsed.scheme != "https" or not any(host.endswith(s) for s in _DOWNLOAD_HOSTS):
         raise StepError("Tamarind returned a result URL on an unexpected host; refusing to download it")
-    req = urllib.request.Request(url, headers={"User-Agent": "justbond-flow"})
+    req = urllib.request.Request(url, headers={"User-Agent": "proteinrouter-flow"})
     try:
         with _opener.open(req, timeout=120) as resp:
             payload = resp.read(MAX_ZIP_BYTES + 1)

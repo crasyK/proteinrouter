@@ -3,7 +3,7 @@
 A planner session (a plain chat window) turns a goal into a JSON **run spec**. A runner on this machine executes it with the keys from `.env`. The spec is the contract between the two: it names tools from a closed catalog and never holds a secret.
 
 ```
-chat window ── skill.md ──> spec.json ── POST /validate, POST /runs ──> runner API ──> clients in src/justbond
+chat window ── skill.md ──> spec.json ── POST /validate, POST /runs ──> runner API ──> clients in src/proteinrouter
                                                                         (this machine)   (NVIDIA, later Nebius, JapanFold)
 ```
 
@@ -143,7 +143,7 @@ python3 -m proteinrouter.flow token          # prints a fresh random token
 # .env:  FLOW_API_TOKENS=alice:<token>,bob:<token>      (name = letters, digits, . _ -)
 ```
 
-Send them `https://protein.nedilko.tech/#token=<their token>`. The dashboard stores the token in that browser (localStorage) and removes it from the address bar. The part after `#` is the URL fragment: browsers never send it to any server (not in the request line, `Referer` or logs, and Cloudflare never sees it), so the page itself is public and carries no data, while every API call it makes sends the token in an `Authorization` header. Do not paste the token into chats that others can read; anyone holding it can submit, cancel and read every run. Rotate by replacing the entry and restarting. Runs are marked `submitted_by: <name>`.
+Send them `http://127.0.0.1:8801/?token=<their token>`. The dashboard stores the token in that tab (`sessionStorage`, key `pr_token`) and removes `token` from the address bar with `history.replaceState`. The first page load does put the token in the query string, so that one request can appear in a server or Cloudflare log. After that, the page is public and carries no data, and every API call sends the token in an `Authorization` header. Do not paste the token into chats that others can read; anyone holding it can submit, cancel and read every run. Rotate by replacing the entry and restarting. Runs are marked `submitted_by: <name>`.
 
 **Endpoints** (all but `/` and `/dashboard` need `Authorization: Bearer <token>`):
 
@@ -185,10 +185,10 @@ Watch from a terminal:
 
 ```bash
 T=<your token>
-curl -N -H "Authorization: Bearer $T" https://protein.nedilko.tech/events
-curl -N -H "Authorization: Bearer $T" https://protein.nedilko.tech/runs/<id>/events
-curl -s -H "Authorization: Bearer $T" https://protein.nedilko.tech/stats
-curl -s -H "Authorization: Bearer $T" "https://protein.nedilko.tech/runs/<id>/log?tail=50"
+curl -N -H "Authorization: Bearer $T" http://127.0.0.1:8801/events
+curl -N -H "Authorization: Bearer $T" http://127.0.0.1:8801/runs/<id>/events
+curl -s -H "Authorization: Bearer $T" http://127.0.0.1:8801/stats
+curl -s -H "Authorization: Bearer $T" "http://127.0.0.1:8801/runs/<id>/log?tail=50"
 ```
 
 **Storage.** `runs/_events/events.jsonl` (append-only, one JSON event per line, flushed per event, not fsynced) rotates at `FLOW_EVENTS_MAX_BYTES` and keeps `events.jsonl.1` to `.3`; `runs/<id>/events.jsonl` holds one run's events and is deleted with the run. A corrupt or partial line is skipped, never fatal. Telemetry failures (disk full) never fail a run.
@@ -197,21 +197,10 @@ curl -s -H "Authorization: Bearer $T" "https://protein.nedilko.tech/runs/<id>/lo
 
 **Tests.** `tests/test_flow_router.py` covers routing, failover, the breaker and the route events. `tests/test_flow_telemetry.py` (event order, live SSE, resume, polling, replay cap, restart and rotation, corrupt lines, caps, disconnects, secrets, ten runs with three clients, `/stats`, 1000-run speed) and `tests/test_flow_contract.py`.
 
-## Putting it on protein.nedilko.tech
+## Putting it behind a public hostname
 
-Not done. The existing tunnel (`nedilko-api`, `~/.cloudflared/config.yml`) needs an ingress rule above the catch-all, a DNS route, and a process that keeps `make flow-serve` running:
-
-```yaml
-  - hostname: protein.nedilko.tech
-    service: http://127.0.0.1:8801
-```
-
-```bash
-cloudflared tunnel route dns nedilko-api protein.nedilko.tech
-```
-
-Then restart `cloudflared`. The endpoint fronts paid and rate-limited keys and an SSH key to the H100, so keep the token private and rotate it (`python3 -m proteinrouter.flow token`, edit `.env`, restart) if it ever lands in a chat transcript you do not control.
+Point a reverse proxy or Cloudflare Tunnel at `http://127.0.0.1:8801`, set `FLOW_PUBLIC_URL` to that public origin, and run `proteinrouter serve` (or `make flow-serve`) under a user service or process supervisor. The process serves the ledger page from `src/proteinrouter/flow/static/dashboard.html`. The run store and API tokens stay on the host. The endpoint may front paid and rate-limited provider keys and optional SSH GPU access, so keep tokens private and rotate them (`python3 -m proteinrouter.flow token`, edit `.env`, restart) if one ever lands in a chat transcript you do not control.
 
 ## Gotcha: Cloudflare blocks Python's default User-Agent
 
-Through `https://protein.nedilko.tech`, requests with the stock `Python-urllib/3.x` User-Agent get HTTP 403 with body `error code: 1010` from Cloudflare. `curl`, `requests`, node, axios and browsers are fine, and so is anything that sets its own `User-Agent`. With `urllib`, add `headers={"User-Agent": "my-client/1.0"}`. The fix is an honest client string: any descriptive client name. Do not fake a browser User-Agent (`Mozilla/5.0 ...`); it misidentifies the client and is the wrong move. The generated skill tells planner sessions to do this.
+Through a Cloudflare-fronted public URL, requests with the stock `Python-urllib/3.x` User-Agent get HTTP 403 with body `error code: 1010` from Cloudflare. `curl`, `requests`, node, axios and browsers are fine, and so is anything that sets its own `User-Agent`. With `urllib`, add `headers={"User-Agent": "my-client/1.0"}`. The fix is an honest client string: any descriptive client name. Do not fake a browser User-Agent (`Mozilla/5.0 ...`); it misidentifies the client and is the wrong move. The generated skill tells planner sessions to do this.

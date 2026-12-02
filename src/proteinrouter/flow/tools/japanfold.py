@@ -61,7 +61,7 @@ def _http(method: str, path: str, body: Any = None, headers: dict[str, str] | No
         key = japanfold._key()
     except japanfold.JapanFoldError as exc:
         raise StepError(str(exc)) from None
-    hdrs = {"Authorization": f"Bearer {key}", "Accept": "application/json", "X-JapanFold-Client": "justbond-flow"}
+    hdrs = {"Authorization": f"Bearer {key}", "Accept": "application/json", "X-JapanFold-Client": "proteinrouter-flow"}
     hdrs.update(headers or {})
     data = None
     if body is not None:

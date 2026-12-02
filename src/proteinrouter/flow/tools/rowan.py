@@ -74,7 +74,7 @@ def _http(method: str, path: str, body: Any = None) -> tuple[int, bytes]:
     key = os.environ.get("ROWAN_API_KEY", "")
     if not key:
         raise StepError("ROWAN_API_KEY is not set (see .env.example)")
-    headers = {"X-API-Key": key, "Accept": "application/json", "User-Agent": "justbond-flow/0.1"}
+    headers = {"X-API-Key": key, "Accept": "application/json", "User-Agent": "proteinrouter-flow/0.1"}
     data = None
     if body is not None:
         data = json.dumps(body).encode()
@@ -416,7 +416,7 @@ def _cofold(args: dict, ctx: Ctx) -> Result:
     }
     if smiles and args.get("affinity"):
         data["ligand_binding_affinity_index"] = 0
-    wf = run_workflow(ctx, "protein_cofolding", data, "justbond-cofold", cap, "co-fold")
+    wf = run_workflow(ctx, "protein_cofolding", data, "proteinrouter-cofold", cap, "co-fold")
     uuid = wf["uuid"]
     result = wf.get("object_data") if isinstance(wf.get("object_data"), dict) else {}
     predictions = [r for r in (result.get("cofolding_results") or []) if isinstance(r, dict)]
@@ -484,7 +484,7 @@ def _binder_design(args: dict, ctx: Ctx) -> Result:
         },
         "binder_design_settings": {"protocol": protocol, "num_designs": num, "budget": budget},
     }
-    wf = run_workflow(ctx, "protein_binder_design", data, "justbond-binder", cap, "binder design")
+    wf = run_workflow(ctx, "protein_binder_design", data, "proteinrouter-binder", cap, "binder design")
     uuid = wf["uuid"]
     result = wf.get("object_data") if isinstance(wf.get("object_data"), dict) else {}
     binders = [b for b in (result.get("generated_binders") or []) if isinstance(b, dict)][:budget]

@@ -126,13 +126,13 @@ class Catalog:
 
 
 # A gate is a named precondition a tool can declare (`Tool.gate`); the function returns None
-# when it holds, otherwise the reason it does not. Synthesis-export or wet-lab ordering tools
-# should declare `gate="biosecurity_screen_configured"` so sequence screening is enforced before export.
+# when it holds, otherwise the reason it does not. Export-style tools should declare
+# `gate="biosecurity_screen_configured"` so a configured screening endpoint is required first.
 def _biosecurity_screen_configured() -> str | None:
     url = os.environ.get("FLOW_SCREENING_URL", "").strip()
     if url.startswith(("https://", "http://127.0.0.1", "http://localhost")):
         return None
-    return "set FLOW_SCREENING_URL (e.g. IBBIS Common Mechanism or SecureDNA endpoint) before exporting synthesis-ready constructs"
+    return "set FLOW_SCREENING_URL to a screening endpoint before running export-style tools"
 
 
 GATES: dict[str, Callable[[], str | None]] = {

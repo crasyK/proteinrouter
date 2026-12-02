@@ -1,6 +1,6 @@
 #!/bin/bash
-# flow_ctl.sh: the ONLY remote entry point the justbond workflow runner uses on the H100 box.
-# Installed to /data/bindcraft/flow/flow_ctl.sh by src/justbond/flow/tools/h100.py (it compares sha256 and re-uploads
+# flow_ctl.sh: the ONLY remote entry point the proteinrouter workflow runner uses on the H100 box.
+# Installed to /data/bindcraft/flow/flow_ctl.sh by src/proteinrouter/flow/tools/h100.py (it compares sha256 and re-uploads
 # when this file changes). Usage: flow_ctl.sh COMMAND [RUN_ID [NAME]]
 # RUN_ID must be fl-<12 hex>; every parameter of a job is read from RUN_ID/settings.json, never from argv.
 # Commands: box | put ID NAME | launch ID | status ID | kill ID | cleanup ID | logtail ID | ranked ID | get ID KIND | getpdb ID NAME | gc

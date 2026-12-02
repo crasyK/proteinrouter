@@ -4,7 +4,7 @@
 Start it on a spare port (never the live service's 8801; other agents may hold 8811 and 8812, so 8813 here), then open the dashboard against it:
 
     python3 scripts/flow_mock_server.py --port 8813
-    # browser: http://127.0.0.1:8813/#token=mock-token-0123456789&demo=include
+    # browser: http://127.0.0.1:8813/?token=mock-token-0123456789&demo=include
     # curl:    curl -s -H "Authorization: Bearer mock-token-0123456789" "http://127.0.0.1:8813/runs?demo=include"
     # stop:    Ctrl-C (or kill the process); it holds no state on disk
 

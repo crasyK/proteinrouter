@@ -1,6 +1,6 @@
 # Index + split
 
-The logo wordmark is Digitalis (Koen Hachmang), set as PROTEINROUTER. The file is `digitalis.ttf` beside this page. Body type stays IBM Plex Sans.
+The logo wordmark is IBM Plex Sans, set as PROTEINROUTER. No local font file is shipped with this study.
 
 The next dashboard, from the feedback on the five studies.
 
