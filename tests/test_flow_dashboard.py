@@ -35,6 +35,7 @@ class DashboardPage(unittest.TestCase):
             "Workflow",
             "Decision",
             "PROTEINROUTER",
+            "/favicon.svg",
             "history.replaceState",
         ):
             self.assertIn(needle, self.text, needle)

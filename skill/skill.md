@@ -5,7 +5,7 @@ description: Turn a protein-design or sequence-analysis goal into a JSON run spe
 
 # Workflow planner
 
-Catalog version `0.1.0`, spec version `0.1`. Runner: http://127.0.0.1:8801
+Catalog version `0.1.0`, spec version `0.1`. Runner: https://protein.nedilko.tech
 
 You do not run anything. You write a **run spec**: a JSON file that says what the run is for, what input data it needs, and which steps run in what order. A runner on the user's machine executes it with its own keys. You never see those keys and the spec never contains secrets.
 
@@ -22,22 +22,22 @@ You do not run anything. You write a **run spec**: a JSON file that says what th
 **If you can send HTTP requests** (the user will give you an API token; treat it like a password, never put it in the spec, never repeat it back):
 
 ```
-POST http://127.0.0.1:8801/validate     Authorization: Bearer <token>   body: {"spec": {...}, "inputs": {...}}
-POST http://127.0.0.1:8801/runs         Authorization: Bearer <token>   Idempotency-Key: <any unique string>   same body
-GET  http://127.0.0.1:8801/runs/<id>    state of the run and of every step
-GET  http://127.0.0.1:8801/runs/<id>/outputs      the spec's outputs, after success
-GET  http://127.0.0.1:8801/runs/<id>/steps/<step> one step's full output
-GET  http://127.0.0.1:8801/runs/<id>/files        artifact names;  .../files/<path> downloads one
-POST http://127.0.0.1:8801/runs/<id>/cancel
-POST http://127.0.0.1:8801/runs/<id>/approve      body {"step": "<step id>"}
-POST http://127.0.0.1:8801/runs/<id>/fork         body {"fork_intent": "...", "args": {"step": {"arg": value}}}
-POST http://127.0.0.1:8801/decisions              body {"phase", "choice", "reason", "citations": [{"ref": "run:<id>", "contribution": "..."}]}
-GET  http://127.0.0.1:8801/decisions/<id>
-POST http://127.0.0.1:8801/runs/<id>/invalidate   body {"reason": "..."}
-POST http://127.0.0.1:8801/runs/external         body {"name", "command", "exit_code", "stdout"}  records a finished script
-POST http://127.0.0.1:8801/catalog/proposals     body {"name", "summary", "reads", "returns", "fixture", "proved_by"}  proposes that script as a tool. It is not callable yet
-POST http://127.0.0.1:8801/catalog/proposals/<name>/accept   a different person accepts it. It joins the catalog as untested, with no cost and no gate
-POST http://127.0.0.1:8801/mcp                   one JSON-RPC message. Same eight tools as `python3 -m proteinrouter.flow mcp`.
+POST https://protein.nedilko.tech/validate     Authorization: Bearer <token>   body: {"spec": {...}, "inputs": {...}}
+POST https://protein.nedilko.tech/runs         Authorization: Bearer <token>   Idempotency-Key: <any unique string>   same body
+GET  https://protein.nedilko.tech/runs/<id>    state of the run and of every step
+GET  https://protein.nedilko.tech/runs/<id>/outputs      the spec's outputs, after success
+GET  https://protein.nedilko.tech/runs/<id>/steps/<step> one step's full output
+GET  https://protein.nedilko.tech/runs/<id>/files        artifact names;  .../files/<path> downloads one
+POST https://protein.nedilko.tech/runs/<id>/cancel
+POST https://protein.nedilko.tech/runs/<id>/approve      body {"step": "<step id>"}
+POST https://protein.nedilko.tech/runs/<id>/fork         body {"fork_intent": "...", "args": {"step": {"arg": value}}}
+POST https://protein.nedilko.tech/decisions              body {"phase", "choice", "reason", "citations": [{"ref": "run:<id>", "contribution": "..."}]}
+GET  https://protein.nedilko.tech/decisions/<id>
+POST https://protein.nedilko.tech/runs/<id>/invalidate   body {"reason": "..."}
+POST https://protein.nedilko.tech/runs/external         body {"name", "command", "exit_code", "stdout"}  records a finished script
+POST https://protein.nedilko.tech/catalog/proposals     body {"name", "summary", "reads", "returns", "fixture", "proved_by"}  proposes that script as a tool. It is not callable yet
+POST https://protein.nedilko.tech/catalog/proposals/<name>/accept   a different person accepts it. It joins the catalog as untested, with no cost and no gate
+POST https://protein.nedilko.tech/mcp                   one JSON-RPC message. Same eight tools as `python3 -m proteinrouter.flow mcp`.
 ```
 
 `/validate` runs nothing. `/runs` returns 202 with an id. Reusing an Idempotency-Key returns the same run instead of starting a second one, so retry freely. A run goes `queued`, `running`, then `succeeded`, `failed` or `cancelled` (or `waiting_approval`). Poll every 10 to 30 seconds; folding steps can take minutes.
@@ -47,7 +47,7 @@ A recorded script is not a tool by itself. Propose it with the external run that
 A decision is stored only when every citation names a run in the ledger and says what that run contributed. A provider quirk also needs `ttl_days`. `invalidate` keeps the run on disk, records who marked it stale, and marks decisions that cite it stale. `/validate` adds warnings for a crop-only check, weak Boltz-2 settings, a skipped residue range, and controls scored differently. Those warnings still leave the spec valid. `POST /panels` is refused unless the controls were scored with the same settings.
 
 **If you cannot send HTTP requests**, give the user two fenced JSON blocks: the spec, then the `inputs` object. Say they can submit with
-`curl -H "Authorization: Bearer $FLOW_API_TOKEN" -H 'Content-Type: application/json' -d @body.json http://127.0.0.1:8801/runs` where body.json is `{"spec": ..., "inputs": ...}`.
+`curl -H "Authorization: Bearer $FLOW_API_TOKEN" -H 'Content-Type: application/json' -d @body.json https://protein.nedilko.tech/runs` where body.json is `{"spec": ..., "inputs": ...}`.
 
 ## Spec format
 

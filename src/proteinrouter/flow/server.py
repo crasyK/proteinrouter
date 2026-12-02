@@ -147,6 +147,7 @@ ROUTES = {
     "schema": (True, ("GET",)),
     "catalog": (True, ("GET",)),
     "dashboard": (True, ("GET",)),
+    "favicon": (True, ("GET",)),
     "stats": (False, ("GET",)),
     "events": (False, ("GET",)),
     "spec": (False, ("GET",)),
@@ -190,9 +191,10 @@ ROUTES = {
 }
 _TOP = {
     "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
-    "dashboard": "dashboard", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search",
+    "dashboard": "dashboard", "favicon.svg": "favicon", "favicon.ico": "favicon", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search",
     "aliases": "aliases", "campaigns": "campaigns",
 }
+FAVICON = DASHBOARD.parent / "favicon.svg"
 _RUN_SUB = {"outputs": "outputs", "files": "files", "approve": "approve", "cancel": "cancel", "fork": "fork", "history": "history", "invalidate": "invalidate", "delete": "delete", "spec": "spec", "inputs": "inputs", "log": "log", "events": "run_events"}
 
 
@@ -596,7 +598,8 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             self.send_header("Content-Type", ctype)
             if code != 204:  # RFC 9110: a 204 carries no Content-Length
                 self.send_header("Content-Length", str(length))
-            self.send_header("Cache-Control", "no-store")
+            extra = dict(extra or {})
+            self.send_header("Cache-Control", extra.pop("Cache-Control", "no-store"))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -605,7 +608,7 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
                 self.send_header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
             if hsts:
                 self.send_header("Strict-Transport-Security", "max-age=31536000")
-            for k, v in (extra or {}).items():
+            for k, v in extra.items():
                 self.send_header(k, v)
             headers = getattr(self, "headers", None)
             unread = not self._body_read and headers is not None and bool(
@@ -881,6 +884,13 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             except OSError:
                 raise _HttpError(404, "not found") from None
             self._send(200, raw, "text/html", {"Content-Security-Policy": DASHBOARD_CSP})
+
+        def r_favicon(self):
+            try:
+                raw = cached("favicon", FAVICON.read_bytes)
+            except OSError:
+                raise _HttpError(404, "not found") from None
+            self._send(200, raw, "image/svg+xml", {"Cache-Control": "public, max-age=86400"})
 
         def r_spec(self, run_id):
             try:
