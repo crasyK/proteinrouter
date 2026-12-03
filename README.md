@@ -2,6 +2,10 @@
 
 ProteinRouter is a self-hosted **workflow runner, provenance ledger, and shared experiment substrate** for small computational structural-biology teams.
 
+Live evaluation brief: [protein.nedilko.tech/about](https://protein.nedilko.tech/about)
+
+[![About page preview](docs/images/about-preview.png)](https://protein.nedilko.tech/about)
+
 ![hsa-site1-rfd4-cycle run with workflow graph](docs/images/dashboard-run-workflow.png)
 
 ## The team anchor
