@@ -9,7 +9,7 @@ description = "Self-hosted workflow runner, provenance ledger, and multi-provide
 readme = "README.md"
 requires-python = ">=3.11"
 license = { file = "LICENSE" }
-authors = [{ name = "ProteinRouter authors" }]
+authors = [{ name = "Marko Nedilko" }]
 keywords = ["workflow", "provenance", "structural-biology", "mcp"]
 classifiers = [
   "Development Status :: 3 - Alpha",

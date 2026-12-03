@@ -1,7 +1,7 @@
 # Acceptable Use Policy
 
-This policy is part of the ProteinRouter Personal Use License and of any team
-or commercial license granted for ProteinRouter. By using the software you
+This policy is part of the ProteinRouter Community License and of any
+Commercial License granted for ProteinRouter. By using the software you
 agree to these rules.
 
 These rules are not a substitute for law, institutional oversight, export

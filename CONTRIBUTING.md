@@ -1,8 +1,13 @@
 # Contributing
 
-Thanks for considering a contribution. ProteinRouter is source-available under
-the Personal Use License; see [LICENSE](LICENSE), [COMMERCIAL.md](COMMERCIAL.md),
-and [ACCEPTABLE_USE.md](ACCEPTABLE_USE.md).
+Thanks for considering a contribution. ProteinRouter is source-available and
+dual licensed: the free Community License plus a paid Commercial License. See
+[LICENSE](LICENSE), [COMMERCIAL.md](COMMERCIAL.md), and
+[ACCEPTABLE_USE.md](ACCEPTABLE_USE.md).
+
+By opening a pull request you grant the licensor the contribution license in
+the `Contributions` section of [LICENSE](LICENSE). That lets your change ship
+under both licenses.
 
 ## Ground rules
 

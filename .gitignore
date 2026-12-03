@@ -13,3 +13,6 @@ ssh/
 *.pem
 id_rsa
 id_ed25519
+
+# personal notes and handoffs, never pushed
+private/

@@ -14,8 +14,10 @@ The hardest gap in multi-agent campaigns is **decision provenance**. Reconstruct
 
 ## License and acceptable use
 
-- Personal / individual non-commercial use: free under [LICENSE](LICENSE).
-- Team deployments and commercial use: require a separate written license — see [COMMERCIAL.md](COMMERCIAL.md).
+ProteinRouter is dual licensed (source-available, not OSI open source):
+
+- **Free** under the Community License ([LICENSE](LICENSE)) for individuals, academic and non-profit groups, student and competition teams (iGEM, hackathons, courses), and small organizations under 10 people and EUR 1M in revenue plus funding. Shared team deployments are included.
+- **Commercial License** for larger organizations, and for anyone offering ProteinRouter as a hosted service to people outside their own team. See [COMMERCIAL.md](COMMERCIAL.md).
 - Usage limits: [ACCEPTABLE_USE.md](ACCEPTABLE_USE.md).
 - Security reports: [SECURITY.md](SECURITY.md).
 - Contributor guide: [CONTRIBUTING.md](CONTRIBUTING.md).

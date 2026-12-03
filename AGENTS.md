@@ -10,7 +10,7 @@
 
 ## License
 
-Personal use is free under `LICENSE`. Team and commercial use need a separate written license (`COMMERCIAL.md`). Usage limits are in `ACCEPTABLE_USE.md`.
+Dual licensed. The Community License in `LICENSE` is free for individuals, academic and non-profit groups, student and competition teams, and organizations under 10 people and EUR 1M in revenue plus funding, including shared team deployments. Larger organizations and anyone hosting it for outside users need a Commercial License (`COMMERCIAL.md`). Usage limits are in `ACCEPTABLE_USE.md`.
 
 ## Workspace Hygiene & Secrets
 

@@ -1,11 +1,12 @@
-ProteinRouter Personal Use License
-==================================
+ProteinRouter Community License
+===============================
 
-Copyright (c) 2026 ProteinRouter authors
+Copyright (c) 2026 Marko Nedilko
 
 This is a source-available license. It is not an OSI-approved open-source
-license. Team deployments and commercial use require a separate written
-license from the copyright holder (see COMMERCIAL.md).
+license. ProteinRouter is dual licensed: these terms are free for the uses
+listed under Permitted Purpose, and every other use needs a separate written
+Commercial License from the licensor (see COMMERCIAL.md).
 
 Acceptance
 ----------
@@ -22,6 +23,46 @@ you might do with the software that would otherwise infringe the licensor's
 copyright in it, but only for a Permitted Purpose, and only while you comply
 with these terms and ACCEPTABLE_USE.md. You may only distribute the software
 according to the Distribution License below, and may only make changes or new
+works based on the software according to the Changes and New Works License
+below.
+
+Permitted Purpose
+-----------------
+
+Each of the following is a Permitted Purpose, including when several people
+share one deployment, dashboard, MCP endpoint, or run store:
+
+1. **Individuals.** Use by a natural person for personal study, hobby
+   projects, experimentation, or non-commercial research.
+2. **Academic and non-profit organizations.** Use by or for an accredited
+   university or college, a public research institution, or a registered
+   non-profit organization, for research and teaching, including grant-funded
+   and publicly funded research.
+3. **Student and community teams.** Use by student teams, competition teams
+   (for example iGEM), hackathon teams, and courses, whether or not the team
+   has a sponsor.
+4. **Small organizations.** Use by a company or other organization that,
+   together with its affiliates, has fewer than 10 people (employees plus
+   full-time-equivalent contractors) and less than EUR 1,000,000 in combined
+   revenue and outside funding received in the preceding 12 months.
+
+Under every Permitted Purpose, you may run the software for the people in your
+own organization or team. The following are never a Permitted Purpose and
+need a Commercial License:
+
+1. Use by an organization that does not qualify under items 2 to 4 above.
+2. Offering the software, access to it, or a hosted service substantially
+   built on it to people outside your own organization or team, whether or
+   not you charge for it.
+
+Growing Out of the Free Terms
+-----------------------------
+
+If an organization that used the software under item 4 stops qualifying, its
+license under these terms continues for 90 days from that date. To keep using
+the software after those 90 days, it needs a Commercial License.
+
+Distribution License below, and may only make changes or new
 works based on the software according to the Changes and New Works License
 below.
 
@@ -65,6 +106,15 @@ The licensor grants you an additional copyright license to make changes and
 new works based on the software for a Permitted Purpose. Any distribution of
 those changes or new works must stay under these same terms.
 
+Contributions
+-------------
+
+By submitting a contribution to the software, you grant the licensor a
+perpetual, worldwide, royalty-free, irrevocable license to use, modify, and
+distribute that contribution under these terms, under any Commercial License,
+and under any later version of these terms. You confirm that you have the
+right to grant that license.
+
 Notices
 -------
 
@@ -73,7 +123,7 @@ you also gets a copy of these terms, ACCEPTABLE_USE.md, and COMMERCIAL.md, as
 well as copies of any plain-text lines beginning with `Required Notice:` that
 the licensor provided with the software.
 
-Required Notice: Copyright (c) 2026 ProteinRouter authors
+Required Notice: Copyright (c) 2026 Marko Nedilko
 
 Patent License
 --------------
