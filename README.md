@@ -51,6 +51,6 @@ After install you can also use `proteinrouter serve` or `python3 -m proteinroute
 
 ## What is here now
 
-The runner, the ledger, and the MCP door are in `src/proteinrouter/flow`. Section 9 of the architecture doc lists what is finished. The short version: runs, forks, decisions, stale marks, external scripts, preflight warnings, official panels, admin delete, citation-weighted search, and the ledger dashboard work. The page at `/` is `src/proteinrouter/flow/static/dashboard.html`.
+The runner, the ledger, and the MCP door are in `src/proteinrouter/flow`. Section 9 of the architecture doc lists what is finished. The short version: runs, forks, decisions, stale marks, external scripts, preflight warnings, official panels, admin delete, citation-weighted search, and the ledger dashboard work. The page at `/` is `src/proteinrouter/flow/static/dashboard.html`. `/about` is a short evaluation brief for agents (not the operating skill at `/skill`).
 
 Also included because the runner and its tests already open them: bundled structures `7DJN`, `8Z8V`, and `8OI2`; demo specs under `designs/hsa_replication` and `designs/run_kinds`; `scripts/flow_mock_server.py`; and `scripts/nebius/flow_ctl.sh`.

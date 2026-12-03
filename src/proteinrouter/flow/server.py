@@ -1,8 +1,8 @@
 """HTTP API in front of the runner. Standard library only.
 
-Public (no token, GET/HEAD only): /healthz, /skill (shows in a browser), /skill.md, /schema.json, /catalog, and the
-dashboard page at / and /dashboard (static, holds no data). Everything else needs
-`Authorization: Bearer <token>`:
+Public (no token, GET/HEAD only): /healthz, /about (evaluation brief), /skill (shows in a browser),
+/skill.md, /schema.json, /catalog, and the dashboard page at / and /dashboard (static, holds no data).
+Everything else needs `Authorization: Bearer <token>`:
 
     POST /validate                 body: spec, or {"spec": ..., "inputs": ...}   -> report, runs nothing
     POST /runs                     same body, plus optional Idempotency-Key header -> 202 {id, ...}
@@ -111,10 +111,12 @@ MAX_PATH = 2048
 TOKEN_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,31}")
 TOKEN_RE = re.compile(r"[\x21-\x7e]{16,256}")
 DASHBOARD = Path(__file__).resolve().parent / "static" / "dashboard.html"
+ABOUT = Path(__file__).resolve().parent / "static" / "about.html"
 DASHBOARD_CSP = (
     "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; "
     "img-src 'self' data: blob:; frame-ancestors 'none'"
 )
+ABOUT_CSP = "default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"
 
 
 def _panel_records(root) -> list:
@@ -146,6 +148,7 @@ ROUTES = {
     "skill_view": (True, ("GET",)),
     "schema": (True, ("GET",)),
     "catalog": (True, ("GET",)),
+    "about": (True, ("GET",)),
     "dashboard": (True, ("GET",)),
     "favicon": (True, ("GET",)),
     "stats": (False, ("GET",)),
@@ -190,7 +193,7 @@ ROUTES = {
     "alias_resolve": (False, ("GET",)),
 }
 _TOP = {
-    "healthz": "healthz", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
+    "healthz": "healthz", "about": "about", "skill.md": "skill", "skill": "skill_view", "schema.json": "schema", "catalog": "catalog", "validate": "validate", "runs": "runs",
     "dashboard": "dashboard", "favicon.svg": "favicon", "favicon.ico": "favicon", "stats": "stats", "events": "events", "decisions": "decisions", "mcp": "mcp", "panels": "panels", "search": "search",
     "aliases": "aliases", "campaigns": "campaigns",
 }
@@ -884,6 +887,13 @@ def make_handler(service: FlowService, tokens, public_url: str, limits: specmod.
             except OSError:
                 raise _HttpError(404, "not found") from None
             self._send(200, raw, "text/html", {"Content-Security-Policy": DASHBOARD_CSP})
+
+        def r_about(self):
+            try:
+                raw = cached("about", ABOUT.read_bytes)
+            except OSError:
+                raise _HttpError(404, "not found") from None
+            self._send(200, raw, "text/html", {"Content-Security-Policy": ABOUT_CSP})
 
         def r_favicon(self):
             try:

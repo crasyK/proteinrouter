@@ -337,3 +337,4 @@ The ledger in `src/proteinrouter/flow` is the product. The page at `/` is the le
 - Script proposals. A succeeded external script can be proposed as `script.<slug>`. It is not callable until a different person accepts it. The accepted tool has no cost, no approval, and no gate, and it stays untested until a run uses its fixture.
 - Local scorers. `local.aggregation` and `local.ipsae` are `ok` on synthetic fixtures. `local.ramachandran` and Smith–Waterman `local.identity` are pure-Python tools in the catalog.
 - Ledger dashboard. `/` and `/dashboard` serve `static/dashboard.html`. It lists runs, draws the fork tree and the workflow, and downloads a run as a zip. The same file is what a public reverse proxy should front when `FLOW_PUBLIC_URL` is set.
+- Evaluation brief. `/about` serves `static/about.html`: a short public page for agents and humans deciding whether ProteinRouter fits, separate from the large operating skill at `/skill`.

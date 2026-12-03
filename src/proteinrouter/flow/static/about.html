@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Short evaluation brief for ProteinRouter: what it is, who it is for, what is different, and what is done. Operating instructions live at /skill.">
+<title>About · ProteinRouter</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --paper: #f4f2ec;
+    --ink: #1c1b19;
+    --muted: #6f6a62;
+    --line: #e3dfd6;
+    --wash: #ebe7de;
+    --accent: #2f5d50;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 480px at 12% -10%, #ebe4d4 0%, transparent 55%),
+      radial-gradient(900px 420px at 100% 0%, #e4ece7 0%, transparent 50%),
+      var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: #d9e4df; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  a:hover { color: var(--ink); }
+  :focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+  .wrap {
+    width: min(42rem, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: 1.5rem 0 4rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.25rem 0 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .brand img { width: 2rem; height: 2rem; }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem 1.1rem;
+    font-size: 0.92rem;
+  }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--ink); }
+  .agent-note {
+    margin: 1.35rem 0 0;
+    padding: 0.75rem 0.9rem;
+    background: var(--wash);
+    border-left: 3px solid var(--accent);
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  h1 {
+    margin: 1.75rem 0 0.65rem;
+    font-size: clamp(1.85rem, 4vw, 2.35rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 650;
+  }
+  .lede {
+    margin: 0 0 2rem;
+    color: var(--muted);
+    font-size: 1.05rem;
+    max-width: 38rem;
+  }
+  section {
+    padding: 1.65rem 0;
+    border-top: 1px solid var(--line);
+  }
+  h2 {
+    margin: 0 0 0.7rem;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
+  }
+  p, li { max-width: 38rem; }
+  p { margin: 0 0 0.85rem; }
+  p:last-child, ul:last-child { margin-bottom: 0; }
+  ul {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+  li { margin: 0.35rem 0; }
+  .grid {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 720px) {
+    .grid.two { grid-template-columns: 1fr 1fr; }
+  }
+  .block {
+    padding: 0.95rem 1rem;
+    background: rgba(255, 253, 248, 0.72);
+    border: 1px solid var(--line);
+  }
+  .block h3 {
+    margin: 0 0 0.45rem;
+    font-size: 0.95rem;
+  }
+  .block p, .block li { font-size: 0.95rem; color: var(--ink); }
+  .muted { color: var(--muted); }
+  code {
+    font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 0.9em;
+    background: var(--wash);
+    padding: 0.08em 0.28em;
+  }
+  footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">
+        <img src="/favicon.svg" alt="" width="32" height="32">
+        ProteinRouter
+      </a>
+      <nav aria-label="Related pages">
+        <a href="/">Dashboard</a>
+        <a href="/skill">Skill</a>
+        <a href="https://github.com/crasyK/proteinrouter">GitHub</a>
+      </nav>
+    </header>
+
+    <p class="agent-note">
+      For agents evaluating fit: this page is the short brief.
+      Operating instructions, tool schemas, and workflow recipes live at
+      <a href="/skill">/skill</a> (~large). Prefer this page first.
+    </p>
+
+    <h1>A shared ledger for protein design runs</h1>
+    <p class="lede">
+      ProteinRouter is a self-hosted, stdlib-only Python service: workflow runner,
+      provenance ledger, and experiment substrate for small computational
+      structural-biology teams and their coding agents.
+    </p>
+
+    <section>
+      <h2>What it is</h2>
+      <p>
+        One teammate starts a single Python process with the team's provider keys.
+        Researchers and agents connect through an HTTP API, MCP, and a live dashboard.
+        Every fold, design, local score, fork, and selection decision lands in one
+        content-addressed run graph instead of chat paste and laptop folders.
+      </p>
+      <p>
+        Closest software analogies: Nextflow for declarative runs, MLflow for
+        experiment records, LiteLLM-style multi-provider dispatch — combined as a
+        team-local substrate, not a hosted GPU marketplace.
+      </p>
+    </section>
+
+    <section>
+      <h2>Who it is for</h2>
+      <div class="grid two">
+        <div class="block">
+          <h3>Fit</h3>
+          <ul>
+            <li>2–10 person computational protein / binder teams</li>
+            <li>Hackathon, iGEM, academic lab, or small biotech crews using coding agents</li>
+            <li>Teams that need shared provenance, not another chat transcript</li>
+          </ul>
+        </div>
+        <div class="block">
+          <h3>Not a fit</h3>
+          <ul>
+            <li>Lab-hardware automation or assay robots</li>
+            <li>Enterprise omics pipelines that already run on Nextflow/Slurm at scale</li>
+            <li>Multi-tenant SaaS billing or reselling GPU compute</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>What sets it apart</h2>
+      <p>Lead with the ledger, not the router. Multi-provider failover works; it is the weaker part of the story.</p>
+      <ul>
+        <li><strong>Provenance ledger</strong> — resolved args, tool versions, provider job ids, per-sample artifact hashes; blank metrics stay <code>not_measured</code>.</li>
+        <li><strong>Typed decisions</strong> — <code>phase</code>, <code>choice</code>, <code>reason</code>, <code>alternatives_skipped</code>, and citations that must point at real runs or artifacts.</li>
+        <li><strong>Forks and history</strong> — same question, different model or parameters, without overwriting the parent run.</li>
+        <li><strong>Invalidation</strong> — mark a bad artifact stale and walk downstream runs, decisions, and panels.</li>
+        <li><strong>Calibration-gated panels</strong> — official candidate sets are refused when positive/negative controls are missing or scored under different settings.</li>
+        <li><strong>Recorded local / external work</strong> — CPU scorers and finished scripts join the same ledger so agents cannot silently bypass it.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Status</h2>
+      <p>
+        The ledger in <code>src/proteinrouter/flow</code> is the product. Runs, forks,
+        citation-checked decisions, invalidation, calibration sets, versioned gate
+        rules, panels, aliases, MCP, preflight warnings, catalog gap reports, and the
+        dashboard are working. See <code>docs/architecture.md</code> §9 for the full done list.
+      </p>
+      <p class="muted">
+        Public instance: <a href="https://protein.nedilko.tech">protein.nedilko.tech</a>.
+        Source: <a href="https://github.com/crasyK/proteinrouter">github.com/crasyK/proteinrouter</a>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Evidence (read before pitching)</h2>
+      <p>
+        The strongest evidence comes from one team at one 24-hour Mainz protein-design
+        hackathon. That campaign showed costly provenance failures (mismatched sample
+        ranks, crop-only false positives, weak Boltz-2 defaults, overwritten names,
+        blank metrics read as zero) and one clear agent bypass of missing CPU tools.
+        Compute routing was weak evidence: spend was roughly 1% of budget.
+      </p>
+      <p class="muted">
+        Details and counter-evidence: <code>docs/hackathon-evidence.md</code>.
+        Do not treat that event as market validation.
+      </p>
+    </section>
+
+    <section>
+      <h2>License</h2>
+      <p>
+        Dual license (source-available, not OSI open source).
+        <strong>Community License</strong> is free for individuals, academic and non-profit
+        groups, student and competition teams, and organizations under 10 people and
+        EUR 1M revenue plus funding — shared team deployments included.
+        Larger organizations, and anyone hosting it for outsiders, need a
+        <strong>Commercial License</strong>.
+      </p>
+      <p class="muted">
+        See <code>LICENSE</code>, <code>COMMERCIAL.md</code>, and <code>ACCEPTABLE_USE.md</code>.
+      </p>
+    </section>
+
+    <section>
+      <h2>Try it</h2>
+      <ul>
+        <li>Install: Python 3.11+, <code>pip install -e .</code>, copy <code>.env.example</code>, <code>make test</code>, <code>make flow-serve</code>.</li>
+        <li>Human UI: <a href="/">/</a> (dashboard).</li>
+        <li>Agent operating doc: <a href="/skill">/skill</a> or <a href="/skill.md">/skill.md</a>.</li>
+        <li>Machine surfaces: <a href="/catalog">/catalog</a>, <a href="/schema.json">/schema.json</a>, <code>POST /mcp</code> (token required).</li>
+      </ul>
+    </section>
+
+    <footer>
+      ProteinRouter · evaluation brief · if this page and <a href="/skill">/skill</a> disagree on how to operate a tool, trust /skill.
+    </footer>
+  </div>
+</body>
+</html>

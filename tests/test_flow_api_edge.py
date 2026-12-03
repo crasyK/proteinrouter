@@ -1037,7 +1037,7 @@ class HttpSemanticsTest(Base):
     def test_head_options_and_wrong_methods(self):
         e = self.env
         rid = e.run(spec(echo()))["id"]
-        for path in ("/healthz", "/skill.md", "/schema.json", "/catalog", f"/runs/{rid}", "/runs", f"/runs/{rid}/files"):
+        for path in ("/healthz", "/about", "/skill.md", "/schema.json", "/catalog", f"/runs/{rid}", "/runs", f"/runs/{rid}/files"):
             g = e.req("GET", path)
             h = e.req("HEAD", path)
             self.assertEqual((h.status, h.body), (200, b""), path)
@@ -1048,7 +1048,7 @@ class HttpSemanticsTest(Base):
         self.assertIn("allow", r.headers)
         self.assertEqual(e.req("OPTIONS", "*", token=None).status, 204)
         for method, path, allow in (
-            ("POST", "/healthz", "GET"), ("PUT", "/healthz", "GET"), ("DELETE", "/catalog", "GET"), ("POST", "/skill.md", "GET"),
+            ("POST", "/healthz", "GET"), ("PUT", "/healthz", "GET"), ("DELETE", "/catalog", "GET"), ("POST", "/skill.md", "GET"), ("POST", "/about", "GET"),
             ("GET", "/validate", "POST"), ("PUT", "/runs", "GET"), ("DELETE", "/runs", "GET"), ("PATCH", f"/runs/{rid}", "GET"),
             ("DELETE", f"/runs/{rid}", "GET"), ("GET", f"/runs/{rid}/cancel", "POST"), ("GET", f"/runs/{rid}/approve", "POST"),
             ("POST", f"/runs/{rid}/outputs", "GET"), ("POST", f"/runs/{rid}/files/steps/a/note.txt", "GET"), ("POST", f"/runs/{rid}", "GET"),
@@ -1178,7 +1178,7 @@ class HttpSemanticsTest(Base):
         secrets_found["FLOW_TEST_SECRET_KEY"] = "zzz-edge-secret-value-123"
         env = Env(catalog=default_catalog(), start=False)
         try:
-            for path in ("/healthz", "/skill.md", "/schema.json", "/catalog"):
+            for path in ("/healthz", "/about", "/skill.md", "/schema.json", "/catalog"):
                 r = env.req("GET", path, token=None)
                 self.assertEqual(r.status, 200, path)
                 for name, value in secrets_found.items():

@@ -369,6 +369,9 @@ class ServerTest(unittest.TestCase):
 
     def test_public_and_auth(self):
         self.assertEqual(self.call("GET", "/healthz", token=None)[0], 200)
+        code, about = self.call("GET", "/about", token=None)
+        self.assertEqual(code, 200)
+        self.assertIn("ProteinRouter", about)
         code, text = self.call("GET", "/skill.md", token=None)
         self.assertEqual(code, 200)
         self.assertIn("https://example.test", text)

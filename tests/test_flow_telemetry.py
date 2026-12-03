@@ -697,6 +697,23 @@ class DashboardTest(EventsBase):
         self.assertEqual(self.env.req("GET", "/dashboard/x", token=None).status, 401)
         self.assertNotIn(ALICE.encode(), self.env.req("GET", "/", token=None).body)
 
+    def test_about_is_public_with_strict_headers(self):
+        from proteinrouter.flow.server import ABOUT, ABOUT_CSP
+
+        r = self.env.req("GET", "/about", token=None)
+        self.assertEqual(r.status, 200)
+        self.assertEqual(r.body, ABOUT.read_bytes())
+        h = r.headers
+        self.assertTrue(h["content-type"].startswith("text/html"))
+        self.assertEqual(h["content-security-policy"], ABOUT_CSP)
+        self.assertEqual(h["x-content-type-options"], "nosniff")
+        self.assertEqual(h["cache-control"], "no-store")
+        self.assertEqual(h["referrer-policy"], "no-referrer")
+        self.assertEqual(h["x-frame-options"], "DENY")
+        self.assertEqual(self.env.req("HEAD", "/about", token=None).status, 200)
+        self.assertEqual(self.env.req("POST", "/about", {}, token=None).status, 405)
+        self.assertNotIn(ALICE.encode(), r.body)
+
 
 class ScaleTest(unittest.TestCase):
     def test_runs_list_is_fast_with_a_thousand_runs(self):
